@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { events, positions, orbit, spin, planets, moons, parent, type Id } from './astro'
-import { info } from './content'
+import { stationScene, type StationView } from './stationScene'
+import { education } from './education'
 import { makeWorld } from './worlds'
 
 const radii: Record<Id, number> = {
@@ -113,7 +114,8 @@ function asteroidBelt() {
   )
 }
 
-export function startScene(select: (id: Id) => void, exit: () => void) {
+export function startScene(select: (id: Id) => void, exit: () => void, inspectStation: () => void) {
+  let { info } = education('es')
   const canvas = document.querySelector('canvas')!
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
   if (!context) {
@@ -125,6 +127,10 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
     document.getElementById('zoom')!.hidden = true
     const skip = () => {}
     return {
+      localize: (_lang: 'es' | 'en', message: string) => {
+        note.textContent = message
+      },
+      station: skip,
       draw: skip,
       focus: skip,
       magnify: skip,
@@ -176,6 +182,8 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
     panX = 0,
     panY = 0
   let focused: Id | null = null
+  let trackingStation = false
+  let station: ReturnType<typeof stationScene> | undefined
   let overhead = false
   let event: SkyEvent | null = null
   const guide = new T.Line(
@@ -212,6 +220,7 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
   resize()
   window.addEventListener('resize', resize)
   function reset() {
+    if (trackingStation) return station!.reset()
     yaw = focused === 'Jupiter' ? 0.65 : focused ? -0.1 : -0.65
     overhead = false
     pitch = focused === 'Jupiter' ? 0.78 : focused === 'Earth' ? 0.58 : focused ? 0.26 : 0.48
@@ -228,12 +237,14 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
   }
   reset()
   function focus(id: Id | null) {
+    trackingStation = false
     event = null
     focused = id
     reset()
     if (id) zoom = 0.55
   }
   function magnify(ratio: number, x = width / 2, y = height / 2) {
+    if (trackingStation) return station!.magnify(ratio)
     const target = goal * ratio
     if (focused && target < 0.24 && ratio < 1) {
       exit()
@@ -247,6 +258,7 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
     goal = next
   }
   function rotate(dx: number, dy: number) {
+    if (trackingStation) return station!.rotate(dx, dy)
     yaw -= dx * 0.006
     pitch = limit(pitch + dy * 0.006, -1.56, 1.56)
   }
@@ -256,6 +268,19 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
     const side = panel.hidden ? 0 : panel.offsetWidth
     const bottom = side && width < 760 && (width <= height || height > 620) ? panel.offsetHeight : 0
     const right = bottom ? 0 : side
+    if (trackingStation)
+      return station!.draw(
+        renderer,
+        camera,
+        time,
+        seconds,
+        dt,
+        width,
+        height,
+        right,
+        bottom,
+        settings.paths,
+      )
     const vertical = portrait() && !focused && !overhead && !side
     const scale = vertical
       ? Math.min(width / 1080, height / 1770)
@@ -425,6 +450,7 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
   }
   let tap: XY | null = null
   function pick(x: number, y: number) {
+    if (trackingStation) return station!.hit(x, y) ? 'ISS' : undefined
     return bodies
       .filter(
         (b) =>
@@ -452,7 +478,7 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
     const dx = after.x - before.x,
       dy = after.y - before.y
     if (before.d && after.d) magnify(after.d / before.d, after.x, after.y)
-    if (!focused && (before.d || e.shiftKey || e.buttons === 2)) {
+    if (!trackingStation && !focused && (before.d || e.shiftKey || e.buttons === 2)) {
       panX += dx
       panY += dy
     } else if (!before.d) rotate(dx, dy)
@@ -460,7 +486,8 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
   canvas.onpointerup = (e) => {
     if (tap) {
       const id = pick(tap.x, tap.y)
-      if (id && id !== focused) select(id)
+      if (id === 'ISS') inspectStation()
+      else if (id && id !== focused) select(id)
     }
     tap = null
     pointers.delete(e.pointerId)
@@ -479,6 +506,16 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
     { passive: false },
   )
   return {
+    localize(lang: 'es' | 'en', _message: string) {
+      info = education(lang).info
+      for (const b of bodies) b.label.textContent = info[b.id].name
+    },
+    station(view: StationView) {
+      trackingStation = true
+      station ??= stationScene()
+      station.reset(view)
+      for (const b of bodies) b.label.hidden = true
+    },
     draw,
     focus,
     magnify,
@@ -490,6 +527,7 @@ export function startScene(select: (id: Id) => void, exit: () => void) {
       pitch = 1.56
     },
     align: (selected: SkyEvent) => {
+      trackingStation = false
       event = selected
       focused = null
       reset()

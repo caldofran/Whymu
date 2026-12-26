@@ -480,13 +480,16 @@ function makeSun() {
   }
 }
 
-export function makeWorld(id: Id): { root: THREE.Group; update: (spin: number, seconds: number) => void } {
+export function makeWorld(
+  id: Id,
+  geographic = false,
+): { root: THREE.Group; update: (spin: number, seconds: number) => void } {
   if (id === 'Sun') return makeSun()
 
   const style = appearance[id]
   const root = new THREE.Group()
   const axis = new THREE.Group()
-  axis.rotation.z = style.tilt ?? 0
+  axis.rotation.z = geographic ? 0 : (style.tilt ?? 0)
   if (id === 'Saturn') axis.rotation.x = 0.11
   root.add(axis)
 
@@ -523,7 +526,7 @@ export function makeWorld(id: Id): { root: THREE.Group; update: (spin: number, s
   }
   if (style.air) addAtmosphere(axis, style.air)
 
-  const longitude = style.longitude ?? 0
+  const longitude = geographic ? 0 : (style.longitude ?? 0)
   planet.rotation.y = longitude
   return {
     root,

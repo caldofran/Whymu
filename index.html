@@ -20,11 +20,13 @@
           <img src="/orbita.svg" alt="" />Órbita
         </button>
         <nav class="glass">
-          <button id="explore" class="active"><i data-lucide="compass"></i>Explorar</button>
-          <button id="events"><i data-lucide="calendar-days"></i>Eventos</button>
-          <button id="missions"><i data-lucide="rocket"></i>Misiones</button>
+          <button id="explore" class="active"><i data-lucide="compass"></i><span>Explorar</span></button>
+          <button id="events"><i data-lucide="calendar-days"></i><span>Eventos</span></button>
+          <button id="missions"><i data-lucide="rocket"></i><span>Misiones</span></button>
+          <button id="iss"><i data-lucide="satellite"></i>ISS</button>
         </nav>
         <div class="tools">
+          <button id="language" class="glass"><i data-lucide="globe"></i><span>EN</span></button>
           <button id="help" class="round glass" aria-label="Cómo explorar">
             <i data-lucide="circle-help"></i>
           </button>
@@ -42,7 +44,13 @@
           <i data-lucide="scan"></i>
         </button>
       </div>
-      <button id="back" class="glass pill" hidden><i data-lucide="arrow-left"></i>Sistema solar</button>
+      <button id="back" class="glass pill" hidden>
+        <i data-lucide="arrow-left"></i><span>Sistema solar</span>
+      </button>
+      <section id="station-switch" class="glass" hidden>
+        <button id="track"><i data-lucide="earth"></i><span>Seguir la ISS</span></button>
+        <button id="model"><i data-lucide="satellite"></i><span>Ver estación</span></button>
+      </section>
       <aside id="detail" class="glass" hidden></aside>
       <footer>
         <button id="catalog" aria-label="Astros" class="glass pill">

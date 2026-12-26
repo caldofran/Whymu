@@ -969,3 +969,209 @@ dialog .title {
     padding: 0 6px;
   }
 }
+#iss:not(.active) svg,
+[data-id='ISS'] svg,
+.events .lucide-satellite {
+  color: #81dcff;
+}
+[data-id='ISS'] svg {
+  width: 34px;
+  height: 34px;
+}
+.answers [data-id='ISS'] svg {
+  width: 54px;
+  height: 54px;
+}
+#language,
+.translate {
+  font-size: 15px;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 15px;
+}
+#language svg {
+  width: 19px;
+}
+.translate {
+  color: #cabbff;
+  margin-left: auto;
+}
+.stars span {
+  min-width: 0;
+}
+#station-switch {
+  position: absolute;
+  display: flex;
+  left: calc((100% - clamp(318px, 28vw, 390px)) / 2);
+  transform: translateX(-50%);
+  bottom: 120px;
+  padding: 4px;
+  white-space: nowrap;
+  gap: 3px;
+}
+#station-switch button {
+  font-size: 15px;
+  gap: 7px;
+  padding: 0 15px;
+  border-radius: 26px;
+}
+#station-switch [aria-pressed='true'] {
+  background: #7651e4;
+}
+#telemetry {
+  margin: 10px 0;
+}
+#signal {
+  display: block;
+  color: #62ebbc;
+  font-size: 15px;
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#signal.demo {
+  color: #ffda8b;
+}
+#ground {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #0d122b;
+}
+#map {
+  display: block;
+  width: 100%;
+  background:
+    linear-gradient(#05072111, #05072144),
+    url('/maps/earth_daymap.jpg') center/100% 100%;
+}
+#position {
+  font-size: 15px;
+  text-align: center;
+  padding: 8px;
+  color: #ffe397;
+  font-variant-numeric: tabular-nums;
+}
+#ground .stats {
+  margin: 0 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+#source {
+  margin-top: 8px;
+  font-size: 13px;
+}
+@media (min-width: 951px) and (max-width: 1120px) {
+  nav button {
+    padding: 0 13px;
+  }
+  .tools {
+    gap: 7px;
+  }
+}
+@media (max-width: 950px) {
+  #language {
+    padding: 0;
+    min-height: 44px;
+  }
+  #language svg {
+    display: none;
+  }
+  nav button {
+    padding: 0 10px;
+  }
+  #station-switch button {
+    font-size: 14px;
+    padding: 0 12px;
+  }
+}
+@media (max-width: 840px) {
+  nav button {
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  nav button svg.lucide {
+    width: 18px;
+  }
+  #brand {
+    gap: 4px;
+  }
+}
+@media (max-width: 759px) and (orientation: portrait) {
+  #station-switch {
+    bottom: calc(35% + 94px + env(safe-area-inset-bottom));
+    left: calc(50% - 18px);
+    padding: 3px;
+  }
+  #station-switch button {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  #station-switch svg {
+    width: 17px;
+  }
+}
+@media (max-width: 759px) and (orientation: landscape) {
+  #station-switch {
+    bottom: 72px;
+    left: calc(50% - 135px);
+  }
+  #station-switch button {
+    min-height: 38px;
+  }
+  #brand {
+    display: none;
+  }
+  .tools {
+    margin-left: auto;
+  }
+  nav {
+    left: 0;
+    transform: none;
+  }
+}
+@media (max-width: 470px) {
+  nav button {
+    font-size: 13px;
+    gap: 4px;
+    padding: 0 7px;
+  }
+  nav button svg.lucide {
+    width: 16px;
+  }
+  .title {
+    gap: 4px;
+  }
+  .title h2 {
+    font-size: 22px;
+  }
+  .translate {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 380px) {
+  nav button {
+    padding: 0 6px;
+  }
+  #explore svg {
+    display: none;
+  }
+  #station-switch button {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 345px) {
+  nav button:not(#iss) svg,
+  .inspecting #station-switch svg {
+    display: none;
+  }
+  #brand {
+    font-size: 22px;
+  }
+}
+#reference {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #ffe5a0;
+}

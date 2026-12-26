@@ -29,10 +29,17 @@ import {
   Sun,
   Eclipse,
   Medal,
+  Satellite,
+  Globe,
+  Earth,
 } from 'lucide'
 import { startScene, settings } from './scene'
-import { planets, moons, parent, events, type Id } from './astro'
-import { info, missions } from './content'
+import { planets, moons, parent, type Id } from './astro'
+import { education } from './education'
+import { format, hour, t, lang, toggleLanguage, localizeHeader, helpText, unsupported } from './language'
+import { stationPanel, updateStation } from './stationPanel'
+import { refreshISS } from './iss'
+import type { StationView } from './stationScene'
 import { eventView } from './eventView'
 
 const $ = (id: string) => document.getElementById(id)!
@@ -64,46 +71,52 @@ const icons = {
   Sun,
   Eclipse,
   Medal,
+  Satellite,
+  Globe,
+  Earth,
 }
 const icon = (key: string) => '<i data-lucide="' + key + '"></i>'
 const refresh = () => createIcons({ icons })
 const modal = document.querySelector('dialog')!
 const detail = $('detail')
-const scene = startScene(showBody, home)
-let eventIndex: number | null = null
+type Destination = Id | 'Belt' | 'ISS'
+type Page = { kind: 'body'; id: Destination } | { kind: 'event' | 'milestone'; index: number } | null
+let page: Page = null
+let { info, missions, events, milestones } = education(lang)
+const scene = startScene(showBody, home, () => setStationView('model'))
 let live = true,
   playing = true,
   time = Date.now(),
   rate = 1
 const minTime = new Date(1900, 0, 1).getTime(),
   maxTime = new Date(2101, 0, 1).getTime() - 1
-const speeds = new Map([
-  [1, '1×'],
-  [60, '1 min/s'],
-  [3600, '1 h/s'],
-  [86400, '1 día/s'],
-  [604800, '7 días/s'],
-  [2592000, '30 días/s'],
-  [31557600, '1 año/s'],
-])
-const fmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
-const hour = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' })
-const format = (ms: number) => fmt.format(ms).replaceAll(' de ', ' ')
+const rates = [1, 60, 3600, 86400, 604800, 2592000, 31557600]
+function speedLabel(value: number) {
+  return [
+    '1×',
+    '1 min/s',
+    '1 h/s',
+    t('1 día/s', '1 day/s'),
+    t('7 días/s', '7 days/s'),
+    t('30 días/s', '30 days/s'),
+    t('1 año/s', '1 year/s'),
+  ][rates.indexOf(value)]
+}
 const dateText = $('date').querySelector('span')!
-let prevMinute = -1
+let prevMinute = NaN
 function updateTime() {
   const minute = Math.floor(time / 60000)
   if (minute === prevMinute) return
   prevMinute = minute
-  dateText.innerHTML = format(time) + ' <time>' + hour.format(time) + '</time>'
+  dateText.innerHTML = format(time) + ' <time>' + hour(time) + '</time>'
 }
 function controls() {
   $('now').classList.toggle('live', live)
-  $('now').innerHTML = live ? '<b></b>En vivo' : 'Ahora'
-  $('now').title = 'Volver a la hora real'
+  $('now').innerHTML = live ? '<b></b>' + t('En vivo', 'Live') : t('Ahora', 'Now')
+  $('now').title = t('Volver a la hora real', 'Return to the current time')
   $('play').innerHTML = icon(playing ? 'pause' : 'play')
-  $('play').setAttribute('aria-label', playing ? 'Pausar' : 'Reproducir')
-  $('speed').querySelector('span')!.textContent = (rate < 0 ? '−' : '') + speeds.get(Math.abs(rate))
+  $('play').setAttribute('aria-label', playing ? t('Pausar', 'Pause') : t('Reproducir', 'Play'))
+  $('speed').querySelector('span')!.textContent = (rate < 0 ? '−' : '') + speedLabel(Math.abs(rate))
   updateTime()
   refresh()
 }
@@ -116,50 +129,50 @@ function transport(speed: number, run = true) {
 function travel(ms: number) {
   time = Math.max(minTime, Math.min(maxTime, ms))
   transport(1, false)
+  if (onISS()) updateStation(time, true)
+}
+function leaveEvent() {
+  if (page?.kind === 'event') home()
+  else if (page?.kind === 'milestone') showBody('ISS')
 }
 $('now').onclick = () => {
-  if (eventIndex !== null) home()
+  leaveEvent()
   time = Date.now()
   live = playing = true
   rate = 1
   controls()
+  if (onISS()) updateStation(time, true)
 }
 $('play').onclick = () => transport(rate, !playing)
+const onISS = () => page?.kind === 'body' && page.id === 'ISS'
 function accelerate(dir: number) {
-  const values = Array.from(speeds.keys())
-  const i = values.indexOf(Math.abs(rate))
-  transport(
-    dir *
-      values[
-        Math.abs(rate) < 86400
-          ? 3
-          : Math.sign(rate) !== dir || !playing
-            ? i
-            : Math.min(i + 1, values.length - 1)
-      ],
-  )
+  const i = rates.indexOf(Math.abs(rate))
+  const first = onISS() ? 1 : 3
+  const next =
+    i < first ? first : Math.sign(rate) !== dir || !playing ? i : Math.min(i + 1, rates.length - 1)
+  transport(dir * rates[next])
 }
 $('rewind').onclick = () => accelerate(-1)
 $('forward').onclick = () => accelerate(1)
+function activeTab(tab?: string) {
+  const selected =
+    tab || (onISS() ? 'iss' : page?.kind === 'event' || page?.kind === 'milestone' ? 'events' : 'explore')
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('active', b.id === selected))
+}
 function openModal(title: string, html: string, nav = '', small = false) {
   modal.classList.toggle('small', small)
-  modal.innerHTML =
-    '<div class="title"><h2 id="modal-title">' +
-    title +
-    '</h2><button class="close" aria-label="Cerrar">' +
-    icon('x') +
-    '</button></div>' +
-    html
-  modal.querySelector('button')!.onclick = () => modal.close()
-  document
-    .querySelectorAll('nav button')
-    .forEach((b) => b.classList.toggle('active', b.id === (nav || 'explore')))
+  modal.innerHTML = `<div class="title"><h2 id="modal-title">${title}</h2>
+  ${nav === 'missions' ? '<button class="translate" aria-label="' + $('language').getAttribute('aria-label') + '">' + t('EN', 'ES') + '</button>' : ''}
+  <button class="close" aria-label="${t('Cerrar', 'Close')}">${icon('x')}</button></div>${html}`
+  modal.querySelector<HTMLButtonElement>('.close')!.onclick = () => modal.close()
+  activeTab(nav)
   if (!modal.open) modal.showModal()
   modal.scrollTop = 0
   refresh()
 }
-modal.onclose = () =>
-  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('active', b.id === 'explore'))
+modal.onclose = () => {
+  if (!modal.open) activeTab()
+}
 modal.onclick = (e) => {
   const r = modal.getBoundingClientRect()
   if (
@@ -170,18 +183,16 @@ modal.onclick = (e) => {
 }
 $('speed').onclick = () => {
   openModal(
-    'Velocidad del tiempo',
-    '<p>Elige cuánto avanza el reloj en un segundo.</p><div class="rows">' +
-      Array.from(
-        speeds,
-        ([speed, name]) =>
-          '<button data-rate="' +
-          speed +
-          '">' +
-          (speed === 1 ? 'Tiempo normal' : name.split('/')[0]) +
-          (speed === Math.abs(rate) ? icon('check') : '') +
-          '</button>',
-      ).join('') +
+    t('Velocidad del tiempo', 'Time speed'),
+    '<p>' +
+      t('Elige cuánto avanza el reloj en un segundo.', 'How much time should pass in one second?') +
+      '</p><div class="rows">' +
+      rates
+        .map(
+          (speed) =>
+            `<button data-rate="${speed}">${speed === 1 ? t('Tiempo normal', 'Normal speed') : speedLabel(speed).split('/')[0]}${speed === Math.abs(rate) ? icon('check') : ''}</button>`,
+        )
+        .join('') +
       '</div>',
     '',
     true,
@@ -198,11 +209,12 @@ function localValue(ms: number) {
   return new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 $('date').onclick = () => {
+  const label = t('Fecha y hora local', 'Local date and time')
   openModal(
-    'Viaja en el tiempo',
-    `<form><label>Fecha y hora local<input aria-label="Fecha y hora local" type="datetime-local" value="${localValue(time)}" min="1900-01-01T00:00" max="2100-12-31T23:59" required></label>
-  <div class="steps">${[-365, -1, 1, 365].map((n) => '<button type="button" data-days="' + n + '">' + (n < 0 ? '−' : '+') + '1 ' + (Math.abs(n) > 1 ? 'año' : 'día') + '</button>').join('')}</div>
-  <p>Puedes explorar desde 1900 hasta 2100.</p><button class="primary">Ir a esta fecha ${icon('arrow-right')}</button></form>`,
+    t('Viaja en el tiempo', 'Time travel'),
+    `<form><label>${label}<input aria-label="${label}" type="datetime-local" value="${localValue(time)}" min="1900-01-01T00:00" max="2100-12-31T23:59" required></label>
+  <div class="steps">${[-365, -1, 1, 365].map((n) => '<button type="button" data-days="' + n + '">' + (n < 0 ? '−' : '+') + '1 ' + (Math.abs(n) > 1 ? t('año', 'year') : t('día', 'day')) + '</button>').join('')}</div>
+  <p>${t('Puedes explorar desde 1900 hasta 2100.', 'You can explore from 1900 to 2100.')}</p><button class="primary">${t('Ir a esta fecha', 'Go to this date')} ${icon('arrow-right')}</button></form>`,
     '',
     true,
   )
@@ -219,8 +231,9 @@ $('date').onclick = () => {
   )
   modal.querySelector('form')!.onsubmit = (e) => {
     e.preventDefault()
-    if (eventIndex !== null) home()
-    travel(new Date(input.value).getTime())
+    const ms = new Date(input.value).getTime()
+    leaveEvent()
+    travel(ms)
     modal.close()
   }
 }
@@ -229,189 +242,255 @@ function home() {
   overview()
 }
 function overview() {
-  eventIndex = null
+  page = null
   detail.hidden = true
   $('back').hidden = true
+  $('station-switch').hidden = true
   document.body.classList.remove('inspecting')
   scene.focus(null)
+  activeTab()
 }
 function inspect(content: string) {
-  modal.close()
   document.body.classList.add('inspecting')
   detail.hidden = false
   $('back').hidden = false
-  detail.innerHTML =
-    '<button class="close" aria-label="Cerrar detalles">' + icon('x') + '</button>' + content
+  $('station-switch').hidden = !onISS() || !!$('unsupported')
+  detail.innerHTML = `<button class="close" aria-label="${t('Cerrar detalles', 'Close details')}">${icon('x')}</button>${content}`
   detail.querySelector('button')!.onclick = home
   detail.scrollTop = 0
+  activeTab()
   refresh()
 }
-function chip(id: Id | 'Belt') {
+function chip(id: Destination) {
+  if (id === 'ISS') return `<button data-id="ISS">${icon('satellite')}ISS</button>`
   const img = id === 'Earth' ? 'earth_daymap' : id === 'Venus' ? 'venus_atmosphere' : id.toLowerCase()
-  return (
-    '<button data-id="' +
-    id +
-    '"><b class="mini ' +
-    id +
-    '" style="--map:url(/maps/' +
-    img +
-    '.jpg);--color:' +
-    info[id].color +
-    '"></b>' +
-    info[id].name +
-    '</button>'
-  )
+  const map = id === 'Belt' ? '' : '--map:url(/maps/' + img + '.jpg);'
+  return `<button data-id="${id}"><b class="mini ${id}" style="${map}--color:${info[id].color}"></b>${info[id].name}</button>`
 }
 function links(root: HTMLElement) {
   root
     .querySelectorAll<HTMLButtonElement>('[data-id]')
-    .forEach((b) => (b.onclick = () => showBody(b.dataset.id as Id | 'Belt')))
+    .forEach((b) => (b.onclick = () => showBody(b.dataset.id as Destination)))
 }
-function showBody(id: Id | 'Belt') {
-  eventIndex = null
+function setStationView(view: StationView) {
+  $('track').setAttribute('aria-pressed', String(view === 'orbit'))
+  $('model').setAttribute('aria-pressed', String(view === 'model'))
+  scene.station(view)
+}
+$('track').onclick = () => setStationView('orbit')
+$('model').onclick = () => setStationView('model')
+$('iss').onclick = () => showBody('ISS')
+function showBody(id: Destination) {
+  modal.close()
+  page = { kind: 'body', id }
+  if (id === 'ISS') {
+    setStationView('orbit')
+    void refreshISS()
+  } else {
+    scene.focus(id === 'Belt' ? null : id)
+    if (id === 'Belt') settings.rocks = true
+  }
+  renderPage()
+}
+const all: Destination[] = ['Sun', ...planets, ...moons, 'Belt', 'ISS']
+function renderBody(id: Destination) {
+  if (id === 'ISS') {
+    inspect(stationPanel(info.ISS))
+    $('station-events').onclick = () => openEvents(true)
+    $('station-quiz').onclick = () => quiz(true)
+    $('station-now').onclick = () => {
+      $('now').click()
+      setStationView('orbit')
+    }
+    updateStation(time, true)
+    return
+  }
   const d = info[id]
-  const related =
+  const related: Destination[] =
     id === 'Belt'
-      ? (['Mars', 'Jupiter'] as Id[])
+      ? ['Mars', 'Jupiter']
       : moons.includes(id)
         ? [parent[id]!]
         : moons.filter((m) => parent[m] === id)
-  scene.focus(id === 'Belt' ? null : id)
-  if (id === 'Belt') settings.rocks = true
+  if (id === 'Earth') related.push('ISS')
+  const heading =
+    id === 'Belt'
+      ? t('Sus vecinos', 'Neighbours')
+      : moons.includes(id)
+        ? t('Gira alrededor de', 'Orbits')
+        : id === 'Earth'
+          ? t('En órbita', 'In orbit')
+          : t('Lunas para explorar', 'Moons to explore')
   inspect(`<strong style="color:${d.color}">${d.type}</strong><h2>${d.name}</h2><p>${d.intro}</p>
-  <div class="fact"><strong>${icon('sparkles')} ¿Sabías que…?</strong>${d.fact}</div>
-  <div class="stats"><div>Diámetro<b>${d.diameter}</b></div><div>Una vuelta<b>${d.period}</b></div></div>
-  ${related.length ? '<h3>' + (id === 'Belt' ? 'Sus vecinos' : moons.includes(id) ? 'Gira alrededor de' : 'Lunas para explorar') + '</h3><div class="grid">' + related.map(chip).join('') + '</div>' : ''}
-  <button class="primary" id="next">Siguiente astro ${icon('arrow-right')}</button>`)
+  <div class="fact"><strong>${icon('sparkles')} ${t('¿Sabías que…?', 'Did you know?')}</strong>${d.fact}</div>
+  <div class="stats"><div>${t('Diámetro', 'Diameter')}<b>${d.diameter}</b></div><div>${t('Una vuelta', 'One orbit')}<b>${d.period}</b></div></div>
+  ${related.length ? '<h3>' + heading + '</h3><div class="grid">' + related.map(chip).join('') + '</div>' : ''}
+  <button class="primary" id="next">${t('Siguiente astro', 'Next object')} ${icon('arrow-right')}</button>`)
   links(detail)
-  $('next').onclick = () => {
-    const all: (Id | 'Belt')[] = ['Sun', ...planets, ...moons, 'Belt']
-    showBody(all[(all.indexOf(id) + 1) % all.length])
-  }
+  $('next').onclick = () => showBody(all[(all.indexOf(id) + 1) % all.length])
 }
 $('catalog').onclick = () => {
-  const group = (title: string, ids: (Id | 'Belt')[]) =>
+  const group = (title: string, ids: Destination[]) =>
     '<h3>' + title + '</h3><div class="grid">' + ids.map(chip).join('') + '</div>'
   openModal(
-    'Explora los astros',
-    group('Nuestra estrella y los ocho planetas', ['Sun', ...planets.slice(0, 8)]) +
-      group('Satélites naturales', moons) +
-      group('Otros destinos', ['Pluto', 'Belt']),
+    t('Explora los astros', 'Explore space'),
+    group(t('Nuestra estrella y los ocho planetas', 'Our star and the eight planets'), [
+      'Sun',
+      ...planets.slice(0, 8),
+    ]) +
+      group(t('Satélites naturales', 'Natural satellites'), moons) +
+      group(t('Otros destinos', 'Other destinations'), ['ISS', 'Pluto', 'Belt']),
   )
   links(modal)
 }
-function showEvent(i: number) {
-  const event = events[i]
+function showEvent(index: number, station: boolean) {
   home()
-  eventIndex = i
-  travel(event.time)
-  scene.align(event)
-  inspect(`<strong>${format(event.time)} · ${hour.format(event.time)}</strong><h2>${event.name}</h2><p>${event.description}</p>
-  ${eventView(event)}<small>Esquema sin escala del momento indicado.</small>
-  <button id="repeat" class="primary">${icon('clock-3')} Volver al instante</button>
-  <button id="other" class="wide">Ver otros eventos ${icon('calendar-days')}</button>`)
-  $('repeat').onclick = () => showEvent(i)
-  $('other').onclick = () => openEvents()
+  page = { kind: station ? 'milestone' : 'event', index }
+  travel((station ? milestones : events)[index].time)
+  if (station) setStationView('model')
+  else scene.align(events[index])
+  renderPage()
 }
-function openEvents() {
+function renderPage() {
+  if (!page) return
+  if (page.kind === 'body') return renderBody(page.id)
+  const { kind, index } = page
+  const station = kind === 'milestone'
+  const event = (station ? milestones : events)[index]
+  const illustration = station
+    ? `<small>${t('El modelo muestra la estación moderna. Las piezas se fueron añadiendo durante años.', 'The model shows the modern station. The pieces were added over many years.')}</small>
+    <button class="primary" id="today">${icon('satellite')} ${t('Ver la ISS ahora', 'Track the ISS now')}</button>`
+    : eventView(events[index], lang) +
+      '<small>' +
+      t('Esquema sin escala del momento indicado.', 'Diagram of this moment, not to scale.') +
+      '</small>'
+  inspect(`<strong>${station ? 'ISS · ' : ''}${format(event.time)} · ${hour(event.time)}</strong><h2>${event.name}</h2><p>${event.description}</p>
+  ${illustration}
+  <button id="repeat" class="${station ? 'wide' : 'primary'}">${icon('clock-3')} ${t('Volver al instante', 'Return to this moment')}</button>
+  <button id="other" class="wide">${t('Ver otros eventos', 'More events')} ${icon('calendar-days')}</button>`)
+  if (station) $('today').onclick = () => $('now').click()
+  $('repeat').onclick = () => showEvent(index, station)
+  $('other').onclick = () => openEvents(station)
+}
+function openEvents(onlyStation = false) {
+  const rows = (station: boolean) =>
+    (station ? milestones : events)
+      .map((event, i) => {
+        const glyph = station
+          ? 'satellite'
+          : events[i].kind === 'conjunction'
+            ? 'orbit'
+            : events[i].kind === 'transit'
+              ? 'sun'
+              : 'eclipse'
+        return `<button data-${station ? 'milestone' : 'index'}="${i}">${icon(glyph)}<span>${event.name}<small>${format(event.time)} · ${hour(event.time)}</small></span>${icon('arrow-right')}</button>`
+      })
+      .join('')
   openModal(
-    'Eventos astronómicos',
-    '<p>Elige un momento para ver qué pasó o qué pasará.</p><div class="rows events">' +
-      events
-        .map(
-          (event, i) =>
-            `<button data-index="${i}">${icon(event.kind === 'conjunction' ? 'orbit' : event.kind === 'transit' ? 'sun' : 'eclipse')}<span>${event.name}<small>${format(event.time)} · ${hour.format(event.time)}</small></span>${icon('arrow-right')}</button>`,
-        )
-        .join('') +
-      '</div>',
+    onlyStation ? t('Historia de la ISS', 'ISS history') : t('Eventos astronómicos', 'Space events'),
+    `<p>${t('Elige un momento para explorarlo. Las horas son locales.', 'Pick a moment to explore. Times are local.')}</p>
+    ${onlyStation ? '' : '<h3>' + t('Estación Espacial Internacional', 'International Space Station') + '</h3>'}
+    <div class="rows events">${rows(true)}</div>
+    ${onlyStation ? '' : '<h3>' + t('Eclipses y alineaciones', 'Eclipses and alignments') + '</h3><div class="rows events">' + rows(false) + '</div>'}`,
     'events',
   )
-  const rows = modal.querySelectorAll<HTMLButtonElement>('[data-index]')
-  rows.forEach((b, i) => (b.onclick = () => showEvent(i)))
+  modal
+    .querySelectorAll<HTMLButtonElement>('[data-index]')
+    .forEach((b, i) => (b.onclick = () => showEvent(i, false)))
+  modal
+    .querySelectorAll<HTMLButtonElement>('[data-milestone]')
+    .forEach((b, i) => (b.onclick = () => showEvent(i, true)))
 }
-$('events').onclick = openEvents
-let mission = 0
-function quiz() {
-  const q = missions[mission]
+$('events').onclick = () => openEvents()
+type Progress = { index: number; wrong: Set<string>; won: boolean }
+function fresh(): Progress {
+  return { index: 0, wrong: new Set(), won: false }
+}
+let generalProgress = fresh(),
+  issProgress = fresh()
+function quiz(issOnly = false) {
+  const progress = issOnly ? issProgress : generalProgress
+  const questions = issOnly ? missions.filter((q) => q.topic === 'ISS') : missions
+  const q = questions[progress.index]
   if (!q) {
     openModal(
-      '¡Misión cumplida!',
-      '<div class="award">' +
-        icon('medal') +
-        '</div><p>Has conseguido las ' +
-        missions.length +
-        ' estrellas. ¡Ya conoces un montón de mundos!</p><button class="primary" id="again">Volver a jugar</button>',
+      t('¡Misión cumplida!', 'Mission complete!'),
+      `<div class="award">${icon('medal')}</div>
+    <p>${t('Has conseguido las ' + questions.length + ' estrellas. ¡Gran trabajo!', 'You earned all ' + questions.length + ' stars. Great job!')}</p>
+    <button class="primary" id="again">${t('Volver a jugar', 'Play again')}</button>`,
       'missions',
     )
     $('again').onclick = () => {
-      mission = 0
-      quiz()
+      if (issOnly) issProgress = fresh()
+      else generalProgress = fresh()
+      quiz(issOnly)
     }
-    return
+  } else {
+    const count = progress.index + Number(progress.won)
+    const stars = questions
+      .map((_, i) => '<span class="' + (i < count ? 'won' : '') + '">' + icon('star') + '</span>')
+      .join('')
+    const title =
+      (issOnly ? 'ISS · ' : '') +
+      t('Misión ', 'Mission ') +
+      (progress.index + 1) +
+      t(' de ', ' of ') +
+      questions.length
+    const feedback = progress.won
+      ? '<b>' + t('¡Acertaste!', 'Correct!') + '</b> ' + q.explanation
+      : progress.wrong.size
+        ? t('¡Casi! Prueba con otro astro.', 'Almost! Try another answer.')
+        : ''
+    openModal(
+      title,
+      `<div class="stars">${stars}</div><h2 class="question">${q.question}</h2><div class="answers">${q.options.map(chip).join('')}</div>
+      <p role="status" id="feedback">${feedback}</p>
+      ${progress.won ? '<button class="primary" id="nextMission">' + (count === questions.length ? t('Ver medalla', 'See medal') : t('Siguiente misión', 'Next mission')) + icon('arrow-right') + '</button>' : ''}`,
+      'missions',
+    )
+    modal.querySelectorAll<HTMLButtonElement>('[data-id]').forEach((b) => {
+      const answer = b.dataset.id!
+      b.disabled = progress.won || progress.wrong.has(answer)
+      b.classList.toggle('correct', progress.won && answer === q.answer)
+      b.onclick = () => {
+        if (answer === q.answer) progress.won = true
+        else progress.wrong.add(answer)
+        quiz(issOnly)
+        modal.querySelector<HTMLButtonElement>('#nextMission, .answers button:enabled')?.focus()
+      }
+    })
+    if (progress.won)
+      $('nextMission').onclick = () => {
+        progress.index++
+        progress.won = false
+        progress.wrong.clear()
+        quiz(issOnly)
+      }
   }
-  openModal(
-    'Misión ' + (mission + 1) + ' de ' + missions.length,
-    '<div class="stars">' +
-      missions
-        .map((_, i) => '<span class="' + (i < mission ? 'won' : '') + '">' + icon('star') + '</span>')
-        .join('') +
-      '</div><h2 class="question">' +
-      q.question +
-      '</h2><div class="answers">' +
-      q.options.map(chip).join('') +
-      '</div><p role="status" id="feedback"></p>',
-    'missions',
-  )
-  modal.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        if (b.dataset.id !== q.answer) {
-          b.disabled = true
-          $('feedback').textContent = '¡Casi! Prueba con otro astro.'
-        } else {
-          mission++
-          modal.querySelectorAll<HTMLButtonElement>('[data-id]').forEach((o) => (o.disabled = true))
-          b.classList.add('correct')
-          modal.querySelector('.stars span:not(.won)')!.classList.add('won')
-          $('feedback').innerHTML = '<b>¡Acertaste!</b> ' + q.explanation
-          modal.insertAdjacentHTML(
-            'beforeend',
-            '<button class="primary" id="nextMission">' +
-              (mission === missions.length ? 'Ver medalla' : 'Siguiente misión') +
-              icon('arrow-right') +
-              '</button>',
-          )
-          $('nextMission').onclick = quiz
-          $('nextMission').focus()
-          refresh()
-        }
-      }),
-  )
+  modal.querySelector<HTMLButtonElement>('.translate')!.onclick = () => {
+    changeLanguage()
+    quiz(issOnly)
+  }
 }
-$('missions').onclick = quiz
+$('missions').onclick = () => quiz()
 $('view').onclick = () => {
   const options = {
-    labels: 'Nombres',
-    paths: 'Órbitas',
-    rocks: 'Cinturón de asteroides',
-    real: 'Distancias proporcionales',
+    labels: t('Nombres', 'Names'),
+    paths: t('Órbitas', 'Orbits'),
+    rocks: t('Cinturón de asteroides', 'Asteroid belt'),
+    real: t('Distancias proporcionales', 'Proportional distances'),
   }
   openModal(
-    'Vista del sistema',
+    t('Vista del sistema', 'System view'),
     '<div class="rows">' +
       Object.entries(options)
         .map(
           ([k, label]) =>
-            '<button data-option="' +
-            k +
-            '" role="switch" aria-checked="' +
-            settings[k as keyof typeof settings] +
-            '">' +
-            label +
-            '<b></b></button>',
+            `<button data-option="${k}" role="switch" aria-checked="${settings[k as keyof typeof settings]}">${label}<b></b></button>`,
         )
         .join('') +
-      '</div><p>Para verlos mejor, agrandamos los astros y acercamos las órbitas lejanas. Con distancias proporcionales verás cuánto espacio hay entre los planetas.</p><button class="primary" id="above">Ver desde arriba</button><button class="wide" id="normal">Vista inicial</button>',
+      `</div><p>${t('Para verlos mejor, agrandamos los astros y acercamos las órbitas lejanas. Con distancias proporcionales verás cuánto espacio hay entre los planetas.', 'We make objects bigger and bring distant orbits closer so you can see them. Turn on proportional distances to see how far apart the planets really are.')}</p>
+    <button class="primary" id="above">${t('Ver desde arriba', 'View from above')}</button><button class="wide" id="normal">${t('Vista inicial', 'Original view')}</button>`,
     '',
     true,
   )
@@ -433,16 +512,7 @@ $('view').onclick = () => {
     home()
   }
 }
-$('help').onclick = () =>
-  openModal(
-    'Cómo explorar',
-    `<h3>Toca un astro</h3><p>Descubre sus secretos, busca sus lunas o usa el menú Astros para viajar directamente.</p>
-<h3>Muévete por el espacio</h3><p>Arrastra el fondo o usa las flechas para girar. Separa dos dedos para acercarte, usa la rueda o pulsa + y −. Para desplazarte por el mapa general, arrastra con dos dedos o con Mayús.</p>
-<h3>Viaja en el tiempo</h3><p>Pulsa la fecha para saltar a otro día. Las flechas dobles cambian el sentido y la velocidad. La barra espaciadora pausa el reloj. «Ahora» vuelve al tiempo real de tu dispositivo.</p>
-<h3>Acerca de Órbita</h3><p>Las posiciones se calculan con <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a>. Los tamaños, la iluminación y el cinturón son ilustrativos. Las distancias se pueden cambiar en Vista. Pulsa Esc para volver.</p>
-<p>Datos de <a href="https://science.nasa.gov/solar-system/" target="_blank" rel="noopener">NASA</a>. Mapas adaptados de <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), <a href="https://space.jpl.nasa.gov/tmaps/jupiter.html" target="_blank" rel="noopener">USGS, JPL y Caltech</a> y <a href="https://science.nasa.gov/resource/pluto-global-color-map/" target="_blank" rel="noopener">NASA/JHUAPL/SwRI</a>.</p>
-<p><a href="https://commons.wikimedia.org/wiki/File:Ganymede_map_by_Askaniy.png" target="_blank" rel="noopener">Mapa de Ganímedes</a> convertido a JPEG de Askaniy Anpilogov, USGS, Björn Jónsson, NASA/JPL-Caltech/SwRI/MSSS y Brian Swift (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>).</p>`,
-  )
+$('help').onclick = () => openModal(t('Cómo explorar', 'How to explore'), helpText())
 $('closer').onclick = () => scene.magnify(1.38)
 $('farther').onclick = () => scene.magnify(1 / 1.38)
 $('home').onclick = () => scene.reset()
@@ -452,12 +522,24 @@ $('full').onclick = async () =>
   document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
 document.onfullscreenchange = () => {
   $('full').innerHTML = icon(document.fullscreenElement ? 'minimize' : 'maximize')
-  $('full').setAttribute(
-    'aria-label',
-    document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa',
-  )
+  localizeHeader()
   refresh()
 }
+function applyLanguage() {
+  localizeHeader()
+  scene.localize(lang, unsupported())
+  prevMinute = NaN
+  controls()
+}
+function changeLanguage() {
+  toggleLanguage()
+  ;({ info, missions, events, milestones } = education(lang))
+  applyLanguage()
+  const scroll = detail.scrollTop
+  renderPage()
+  detail.scrollTop = scroll
+}
+$('language').onclick = changeLanguage
 window.onkeydown = (e) => {
   if (modal.open || e.ctrlKey || e.metaKey || e.altKey) return
   const keys: Record<string, () => void> = {
@@ -478,8 +560,15 @@ window.onkeydown = (e) => {
     keys[e.key]()
   }
 }
-controls()
-// Cap the frame rate on high refresh rate tablets to save battery.
+applyLanguage()
+function checkFeed() {
+  if (onISS() && !document.hidden) void refreshISS()
+}
+setInterval(checkFeed, 60000)
+document.addEventListener('visibilitychange', checkFeed)
+window.addEventListener('online', () => {
+  if (onISS()) void refreshISS(true)
+})
 let previous = performance.now()
 function frame(now: number) {
   const dt = (now - previous) / 1000
@@ -494,6 +583,7 @@ function frame(now: number) {
     if (time < minTime || time > maxTime) travel(time)
   }
   updateTime()
+  if (onISS()) updateStation(time)
   scene.draw(time, now / 1000, dt)
   requestAnimationFrame(frame)
 }

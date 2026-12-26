@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/astro.test.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:ui": "node tests/ui.mjs",
     "ipad": "npm run build && vite preview --host 0.0.0.0 --port 4173 --strictPort"
   },
@@ -14,6 +14,7 @@
     "@fontsource-variable/nunito": "^6.0.0",
     "astronomy-engine": "^2.1.19",
     "lucide": "^1.96.0",
+    "satellite.js": "^7.2.0",
     "three": "^0.188.0"
   },
   "devDependencies": {
