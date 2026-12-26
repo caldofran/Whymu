@@ -33,13 +33,26 @@ Pulsa **ISS** en la barra superior o en la ficha de la Tierra. La vista «Seguir
 - **Posición estimada**. La web calcula la posición a la hora del reloj con SGP4 mediante [satellite.js](https://github.com/shashwatak/satellite-js). Usa datos orbitales del objeto 25544 de [CelesTrak](https://celestrak.org/NORAD/elements/) y, como respaldo, [Where the ISS at?](https://wheretheiss.at/w/developer). La fecha junto a la fuente es la referencia de la órbita. La posición es una predicción, con posibles desviaciones tras maniobras. La estación, su altura y la iluminación se representan a escala ilustrativa.
 - **Órbita de ejemplo**. El cálculo con datos reales se limita a las 24 horas anteriores y las 72 posteriores al instante de referencia. Fuera de ese intervalo se muestra una órbita circular de demostración. La copia incluida y los datos guardados en el navegador tienen los mismos límites de validez. La web busca actualizaciones al visitar la ISS, habitualmente cada cuatro horas mientras la ficha está abierta. Si falla la descarga, vuelve a intentarlo con el proveedor de respaldo.
 - **Historia de la ISS**. Los tres hitos muestran el modelo moderno junto al relato del lanzamiento de Zarya, la llegada de la primera tripulación y la llegada de la cúpula. Para fechas anteriores al lanzamiento de 1998 se oculta la estación. Consulta los [datos de NASA sobre la ISS](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/) y los [elementos que la componen](https://www.nasa.gov/international-space-station/international-space-station-assembly-elements/).
-- **Misiones de la ISS**. Prueba las tres preguntas de la ficha. También forman parte del recorrido general de 14 misiones. Dentro de cada pregunta se puede cambiar de idioma conservando los intentos.
+- **Misiones de la ISS**. Puedes jugar las tres preguntas desde la ficha de la estación. También aparecen en «Gran viaje».
+
+## Jugar en familia
+
+Abre **Misiones** para elegir entre cuatro aventuras con 32 preguntas diferentes. Si fallas, recibirás una pista y podrás volver a intentarlo. Cada acierto trae una explicación y una estrella. Al completar una aventura ganas una medalla y puedes volver a jugarla.
+
+| Aventura | En inglés | Misiones |
+| --- | --- | ---: |
+| Gran viaje | Grand tour | 14 |
+| Viaje planetario | Planet trip | 6 |
+| Lunas misteriosas | Mystery moons | 6 |
+| Detectives del espacio | Space detectives | 6 |
+
+Prueba a leer la pregunta en español y la pista o la explicación en inglés con **EN**. Puedes cambiar de aventura o volver al mapa para buscar una respuesta en las fichas. Cada aventura conserva sus estrellas e intentos mientras la página siga abierta, hasta que la recargues.
 
 ## Tres cosas que podéis probar
 
 1. **¿Qué gira alrededor de qué?** Toca la Tierra, cambia la velocidad a un día por segundo y observa la Luna. Prueba después con Júpiter. Pulsa «Ahora» para volver al tiempo real.
 2. **¿Quién tapa el Sol?** En Eventos elige el eclipse del 12 de agosto de 2026. Identifica los tres astros, avanza un día y pulsa «Volver al instante». Compara la posición de la Luna con la del eclipse lunar del 3 de marzo de 2026.
-3. **¿Dónde se esconde el hielo?** Visita Europa desde el menú Astros y busca después los anillos de Saturno. En Misiones hay 14 preguntas que se pueden resolver leyendo las fichas.
+3. **¿Dónde se esconde el hielo?** Visita Europa desde el menú Astros y busca después los anillos de Saturno. ¿En qué se parecen? Prueba después «Lunas misteriosas».
 
 | Acción | Pantalla táctil | Ratón, teclado o trackpad |
 | --- | --- | --- |

@@ -84,11 +84,13 @@ export function helpText() {
 <h3>Muévete por el espacio</h3><p>Arrastra el fondo o usa las flechas para girar. Separa dos dedos para acercarte, usa la rueda o pulsa + y −. Para desplazarte por el mapa general, arrastra con dos dedos o con Mayús.</p>
 <h3>Viaja en el tiempo</h3><p>Pulsa la fecha para saltar a otro día. Las flechas dobles cambian el sentido y la velocidad. La barra espaciadora pausa el reloj. «Ahora» vuelve al tiempo real de tu dispositivo.</p>
 <h3>Sigue la estación espacial</h3><p>Toca ISS y busca el punto amarillo en el mapa. Marca el lugar de la Tierra sobre el que vuela la estación. Arrastra para girar y pulsa «Seguir la ISS» para volver a encontrarla. Con «Ver estación» puedes explorar el modelo en 3D.</p>
+<h3>Gana estrellas</h3><p>Elige una aventura en Misiones. Si fallas, lee la pista y prueba otra vez. Pulsa EN para ver la misma pregunta en inglés. ¡Consigue todas las estrellas de una aventura para ganar su medalla!</p>
 <h3>Acerca de Órbita</h3>`,
       `<h3>Tap an object</h3><p>Learn its secrets, look for its moons or use the Objects menu to go straight there.</p>
 <h3>Move through space</h3><p>Drag the background or use the arrow keys to rotate. Spread two fingers to zoom in, use the scroll wheel or press + and −. To move across the main map, drag with two fingers or hold Shift while dragging.</p>
 <h3>Travel through time</h3><p>Tap the date to jump to another day. The double arrows change direction and speed. Press the space bar to pause the clock. Tap Now to return to the time on your device.</p>
 <h3>Follow the space station</h3><p>Tap ISS and find the yellow dot on the map. This marks the spot on Earth that the station is flying over. Drag to rotate, then tap Track ISS to find it again. Tap See station to explore the 3D model.</p>
+<h3>Earn stars</h3><p>Choose an adventure in Missions. If you miss a question, read the hint and try again. Tap ES to see the same question in Spanish. Earn every star in an adventure to win its medal!</p>
 <h3>About Órbita</h3>`,
     ) +
     `<p>${t('Posiciones calculadas con', 'Positions calculated with')} ${link('https://github.com/cosinekitty/astronomy', 'Astronomy Engine')}. ${t('Los tamaños, la iluminación y el cinturón son ilustrativos. Las distancias se pueden cambiar en Vista. Pulsa Esc para volver.', 'Sizes, lighting and the asteroid belt are illustrations. Change distances in View. Press Esc to go back.')}</p>

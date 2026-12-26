@@ -1,5 +1,16 @@
 import assert from 'node:assert/strict'
 import { chromium, webkit, devices } from 'playwright'
+import { missions, englishMissions } from '../src/content.ts'
+
+const issMissions = missions.filter(({ topic }) => topic === 'ISS')
+const englishIssMissions = englishMissions.filter(({ topic }) => topic === 'ISS')
+const packs = ['classic', 'planets', 'moons', 'detective']
+const questionsFor = (pack, language = 'es') => {
+  const localized = language === 'es' ? missions : englishMissions
+  return localized.filter(({ topic }) =>
+    pack === 'classic' ? topic === undefined || topic === 'ISS' : topic === pack,
+  )
+}
 
 const safari = process.env.BROWSER === 'webkit'
 const browser = safari
@@ -344,18 +355,32 @@ try {
 
   await tap('Misiones de la ISS')
   await assertText(modalTitle, /^ISS · Misión 1 de 3$/)
+  assert.ok(await dialog.locator('#allMissions').isVisible())
+  const status = dialog.getByRole('status')
+  const translateQuiz = (language) =>
+    dialog
+      .getByRole('button', {
+        name: language === 'en' ? 'Cambiar a inglés' : 'Switch to Spanish',
+        exact: true,
+      })
+      .tap()
+  const checkHint = async (question, language = 'es') => {
+    const feedback = await status.innerText()
+    assert.match(feedback, language === 'es' ? /Pista/ : /Hint/)
+    assert.ok(feedback.includes(question.hint), `Expected hint: ${question.hint}`)
+  }
   await dialog.getByRole('button', { name: 'Luna', exact: true }).tap()
-  await assertText(dialog.getByRole('status'), /Prueba con otro astro/)
-  await dialog.getByRole('button', { name: 'Cambiar a inglés' }).tap()
+  await checkHint(issMissions[0])
+  await translateQuiz('en')
   await assertText(modalTitle, /^ISS · Mission 1 of 3$/)
-  await assertText(dialog.getByRole('status'), /Try another answer/)
+  await checkHint(englishIssMissions[0], 'en')
   assert.ok(await dialog.getByRole('button', { name: 'Moon', exact: true }).isDisabled())
   await dialog.getByRole('button', { name: 'ISS', exact: true }).tap()
   await assertText(dialog.getByRole('status'), /Correct!/)
   await tap('Next mission')
   await assertText(modalTitle, /^ISS · Mission 2 of 3$/)
   await dialog.getByRole('button', { name: 'Earth', exact: true }).tap()
-  await dialog.getByRole('button', { name: 'Switch to Spanish' }).tap()
+  await translateQuiz('es')
   await assertText(modalTitle, /^ISS · Misión 2 de 3$/)
   await assertText(dialog.getByRole('status'), /Acertaste/)
   assert.equal(await dialog.locator('.stars .won').count(), 2)
@@ -365,48 +390,145 @@ try {
   await assertText(modalTitle, /^¡Misión cumplida!$/)
   await assertText(dialog.locator('p'), /Has conseguido las 3 estrellas/)
   await close()
-  await tap('Misiones de la ISS')
-  await assertText(modalTitle, /^¡Misión cumplida!$/)
-  await close()
   console.log(
     'All three ISS events and missions passed, including language switches without progress loss.',
   )
 
-  await tap('Misiones')
-  const answers = [
-    'Mercurio',
-    'Venus',
-    'Marte',
-    'Júpiter',
-    'Saturno',
-    'Urano',
-    'Neptuno',
-    'Plutón',
-    'Ío',
-    'Europa',
-    'Ganímedes',
-    'ISS',
-    'Tierra',
-    'Sol',
-  ]
-  await dialog.getByRole('button', { name: 'Tierra', exact: true }).tap()
-  await assertText(dialog.getByRole('status'), /Prueba con otro astro/)
-  assert.ok(await dialog.getByRole('button', { name: 'Tierra', exact: true }).isDisabled())
-  for (const [index, answer] of answers.entries()) {
-    await assertText(
-      dialog.locator('#modal-title'),
-      new RegExp(`^Misión ${index + 1} de ${answers.length}$`),
-    )
-    await dialog.getByRole('button', { name: answer, exact: true }).tap()
-    await assertText(dialog.getByRole('status'), /Acertaste/)
-    assert.equal(await dialog.locator('.stars .won').count(), index + 1)
-    await tap(index === answers.length - 1 ? 'Ver medalla' : 'Siguiente misión')
+  const packButton = (pack) => dialog.locator(`[data-pack="${pack}"]`)
+  const choosePack = (pack) => packButton(pack).tap()
+  const assertSelector = async (language = 'es') => {
+    assert.equal(await modalTitle.innerText(), language === 'es' ? 'Misiones' : 'Missions')
+    assert.equal(await dialog.locator('[data-pack]').count(), packs.length)
+    for (const pack of packs) assert.ok(await packButton(pack).isVisible(), pack)
   }
-  await assertText(dialog.locator('#modal-title'), /¡Misión cumplida!/)
+  const returnToSelector = async (language = 'es') => {
+    await dialog.locator('#allMissions').tap()
+    await assertSelector(language)
+  }
+  const assertPackStars = async (pack, stars, language = 'es') => {
+    const total = questionsFor(pack).length
+    const label = language === 'es' ? `${stars} de ${total} estrellas` : `${stars} of ${total} stars`
+    assert.ok(await packButton(pack).getByText(label, { exact: true }).isVisible())
+  }
+  const answerButton = (id) => dialog.locator(`.answers [data-id="${id}"]`)
+  const assertMission = async (questions, index, language = 'es') => {
+    const position = `${index + 1} ${language === 'es' ? 'de' : 'of'} ${questions.length}`
+    assert.equal(await modalTitle.innerText(), `${language === 'es' ? 'Misión' : 'Mission'} ${position}`)
+    assert.equal(await dialog.locator('.question').innerText(), questions[index].question)
+    assert.equal(await dialog.locator('.stars .won').count(), index)
+  }
+  const tryWrongAnswer = async (question) => {
+    const wrong = question.options.find((id) => id !== question.answer)
+    await answerButton(wrong).tap()
+    await checkHint(question)
+    assert.ok(await answerButton(wrong).isDisabled())
+    assert.ok(await answerButton(question.answer).isEnabled())
+    assert.ok(await dialog.locator('#nextMission').isHidden())
+    return wrong
+  }
+  const completeMission = async (questions, index, language = 'es') => {
+    await assertMission(questions, index, language)
+    const question = questions[index]
+    await answerButton(question.answer).tap()
+    const feedback = await status.innerText()
+    assert.match(feedback, language === 'es' ? /Acertaste/ : /Correct!/)
+    assert.ok(feedback.includes(question.explanation))
+    assert.equal(await dialog.locator('.stars .won').count(), index + 1)
+    const finished = index + 1 === questions.length
+    await tap(
+      language === 'es'
+        ? finished
+          ? 'Ver medalla'
+          : 'Siguiente misión'
+        : finished
+          ? 'See medal'
+          : 'Next mission',
+    )
+  }
+  const assertMedal = async (total, language = 'es') => {
+    assert.equal(
+      await modalTitle.innerText(),
+      language === 'es' ? '¡Misión cumplida!' : 'Mission complete!',
+    )
+    const earned =
+      language === 'es' ? `Has conseguido las ${total} estrellas` : `You earned all ${total} stars`
+    assert.ok(await dialog.getByText(earned, { exact: false }).isVisible())
+    assert.ok(await dialog.locator('.award').isVisible())
+  }
+
+  await tap('Misiones')
+  await assertSelector()
+  await translateQuiz('en')
+  await assertSelector('en')
+  for (const pack of packs) await assertPackStars(pack, 0, 'en')
+  await translateQuiz('es')
+  await choosePack('classic')
+  const classic = questionsFor('classic')
+  await assertMission(classic, 0)
+  const classicWrong = await tryWrongAnswer(classic[0])
+  await returnToSelector()
+  await choosePack('classic')
+  assert.ok(await answerButton(classicWrong).isDisabled())
+  await checkHint(classic[0])
+  await completeMission(classic, 0)
+  await returnToSelector()
+
+  await choosePack('planets')
+  const planets = questionsFor('planets')
+  const englishPlanets = questionsFor('planets', 'en')
+  await completeMission(planets, 0)
+  const planetsWrong = await tryWrongAnswer(planets[1])
+  await translateQuiz('en')
+  await assertMission(englishPlanets, 1, 'en')
+  assert.ok(await answerButton(planetsWrong).isDisabled())
+  await checkHint(englishPlanets[1], 'en')
+  await completeMission(englishPlanets, 1, 'en')
+  await translateQuiz('es')
+  await assertMission(planets, 2)
+  await returnToSelector()
+
+  const answered = { classic: 1, planets: 2, moons: 0, detective: 0 }
+  for (const pack of packs) await assertPackStars(pack, answered[pack])
+  for (const pack of packs) {
+    const questions = questionsFor(pack)
+    await choosePack(pack)
+    await assertMission(questions, answered[pack])
+    if (answered[pack] === 0) await tryWrongAnswer(questions[0])
+    for (let index = answered[pack]; index < questions.length; index++) {
+      await completeMission(questions, index)
+    }
+    await assertMedal(questions.length)
+    await returnToSelector()
+    await assertPackStars(pack, questions.length)
+  }
+
+  await choosePack('planets')
+  await translateQuiz('en')
+  await assertMedal(planets.length, 'en')
+  await tap('Play again')
+  await assertMission(englishPlanets, 0, 'en')
+  assert.ok(await answerButton(englishPlanets[0].answer).isEnabled())
+  assert.equal(await status.innerText(), '')
+  await returnToSelector('en')
+  await assertPackStars('planets', 0, 'en')
+  await translateQuiz('es')
+  for (const pack of ['classic', 'moons', 'detective']) {
+    await choosePack(pack)
+    await assertMedal(questionsFor(pack).length)
+    await returnToSelector()
+  }
+  await choosePack('classic')
   await tap('Volver a jugar')
-  await assertText(modalTitle, /^Misión 1 de 14$/)
+  await assertMission(classic, 0)
+  assert.ok(await answerButton(classicWrong).isEnabled())
   await close()
-  console.log('All 14 missions, retry, medal, and restart passed.')
+  await tap('Misiones de la ISS')
+  await assertMedal(issMissions.length)
+  await returnToSelector()
+  await close()
+  console.log(
+    'All 32 missions passed across four adventures, including hints, language changes, medals, and independent progress.',
+  )
 
   await tap('Cambiar a inglés')
   await page.reload()
@@ -425,6 +547,12 @@ try {
 
   const landscape = devices['iPad Pro 11 landscape'].viewport
   await page.setViewportSize(landscape)
+  await tap('Misiones')
+  await assertSelector()
+  await choosePack('planets')
+  await assertMission(planets, 0)
+  await returnToSelector()
+  await close()
   await tap('Astros')
   await dialog.getByRole('button', { name: 'Saturno', exact: true }).tap()
   await assertText(detail.getByRole('heading', { level: 2 }), /^Saturno$/)

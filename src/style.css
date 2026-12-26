@@ -386,6 +386,9 @@ h2 {
   font-size: 27px;
   line-height: 1.18;
 }
+#modal-title:focus {
+  outline: none;
+}
 h3 {
   font-size: 17px;
   font-weight: 780;
@@ -560,6 +563,115 @@ input {
   width: 100%;
   font-size: 18px;
 }
+.mission-packs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.mission-pack {
+  --pack-color: #d3a9ff;
+  --pack-tint: #a479ff24;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 18px;
+  grid-template-areas:
+    'icon . action'
+    'name name name'
+    'progress progress progress';
+  gap: 6px 10px;
+  justify-items: start;
+  align-content: start;
+  padding: 14px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(145deg, var(--pack-tint), #c9caff09 80%);
+}
+.mission-pack[data-pack='planets'] {
+  --pack-color: #8edfff;
+  --pack-tint: #6bc9ff24;
+}
+.mission-pack[data-pack='moons'] {
+  --pack-color: #a2edcd;
+  --pack-tint: #69dfae20;
+}
+.mission-pack[data-pack='detective'] {
+  --pack-color: #ffd298;
+  --pack-tint: #ffba7321;
+}
+.pack-icon,
+.pack-action,
+.pack-progress {
+  display: flex;
+  align-items: center;
+}
+.pack-icon {
+  grid-area: icon;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--pack-color);
+  background: var(--pack-tint);
+  border-radius: 14px;
+}
+.mission-pack strong {
+  grid-area: name;
+  align-self: end;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.pack-progress {
+  grid-area: progress;
+  align-self: start;
+  gap: 6px;
+  color: #c9cbea;
+  font-size: 14px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.pack-progress svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.pack-progress.won svg {
+  color: #ffd269;
+  fill: currentColor;
+}
+.pack-action {
+  grid-area: action;
+  color: var(--pack-color);
+}
+.pack-action svg.lucide {
+  width: 18px;
+  height: 18px;
+}
+.pack-action.won {
+  color: #ffd269;
+}
+.mission-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffdc8014;
+}
+.mission-hint svg {
+  color: #ffd269;
+}
+@media (max-width: 380px) {
+  .mission-packs {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .mission-pack {
+    grid-template-areas:
+      'icon name action'
+      'icon progress action';
+    row-gap: 3px;
+    padding: 10px 12px;
+  }
+}
 .steps,
 .stars,
 .answers {
@@ -617,6 +729,8 @@ input {
   .grid button:hover,
   .answers button:enabled:hover,
   .steps button:hover,
+  .mission-pack:hover,
+  #allMissions:hover,
   nav button:not(.active):hover,
   .close:hover,
   #zoom div button:hover {

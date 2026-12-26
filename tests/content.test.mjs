@@ -15,13 +15,42 @@ test('all 17 destinations offer equivalent cards in both languages', () => {
   }
 })
 
-test('switching languages preserves answers, order and the three ISS questions', () => {
-  assert.equal(missions.length, 14)
-  assert.equal(missions.length, englishMissions.length)
+test('four adventures include the original 14 missions and three separate ISS missions', () => {
+  assert.equal(missions.length, 32)
+  const classic = missions.filter(({ topic }) => topic === undefined || topic === 'ISS')
   assert.deepEqual(
-    missions.filter((m) => m.topic === 'ISS').map((m) => m.answer),
+    classic.map(({ answer }) => answer),
+    [
+      'Mercury',
+      'Venus',
+      'Mars',
+      'Jupiter',
+      'Saturn',
+      'Uranus',
+      'Neptune',
+      'Pluto',
+      'Io',
+      'Europa',
+      'Ganymede',
+      'ISS',
+      'Earth',
+      'Sun',
+    ],
+  )
+  assert.deepEqual(
+    classic.filter(({ topic }) => topic === 'ISS').map(({ answer }) => answer),
     ['ISS', 'Earth', 'Sun'],
   )
+  for (const pack of ['planets', 'moons', 'detective']) {
+    assert.equal(missions.filter(({ topic }) => topic === pack).length, 6, pack)
+  }
+})
+
+test('every mission has three choices and a localized question, hint and explanation', () => {
+  assert.equal(englishMissions.length, missions.length)
+  for (const localized of [missions, englishMissions]) {
+    assert.equal(new Set(localized.map(({ question }) => question)).size, missions.length)
+  }
   for (const [index, m] of missions.entries()) {
     const en = englishMissions[index]
     assert.equal(new Set(m.options).size, 3)
@@ -30,7 +59,11 @@ test('switching languages preserves answers, order and the three ISS questions',
     assert.equal(en.topic, m.topic)
     assert.deepEqual(en.options, m.options)
     assert.equal(en.answer, m.answer)
-    assert.notEqual(en.question, m.question)
-    assert.notEqual(en.explanation, m.explanation)
+    for (const key of ['question', 'hint', 'explanation']) {
+      assert.ok(m[key]?.trim() && en[key]?.trim(), `Mission ${index + 1} needs ${key} in both languages`)
+      assert.notEqual(en[key], m[key])
+    }
+    assert.notEqual(m.hint, m.explanation)
+    assert.notEqual(en.hint, en.explanation)
   }
 })

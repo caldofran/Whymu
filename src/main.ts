@@ -32,6 +32,9 @@ import {
   Satellite,
   Globe,
   Earth,
+  MoonStar,
+  Search,
+  Lightbulb,
 } from 'lucide'
 import { startScene, settings } from './scene'
 import { planets, moons, parent, type Id } from './astro'
@@ -74,6 +77,9 @@ const icons = {
   Satellite,
   Globe,
   Earth,
+  MoonStar,
+  Search,
+  Lightbulb,
 }
 const icon = (key: string) => '<i data-lucide="' + key + '"></i>'
 const refresh = () => createIcons({ icons })
@@ -161,7 +167,7 @@ function activeTab(tab?: string) {
 }
 function openModal(title: string, html: string, nav = '', small = false) {
   modal.classList.toggle('small', small)
-  modal.innerHTML = `<div class="title"><h2 id="modal-title">${title}</h2>
+  modal.innerHTML = `<div class="title"><h2 id="modal-title" tabindex="-1">${title}</h2>
   ${nav === 'missions' ? '<button class="translate" aria-label="' + $('language').getAttribute('aria-label') + '">' + t('EN', 'ES') + '</button>' : ''}
   <button class="close" aria-label="${t('Cerrar', 'Close')}">${icon('x')}</button></div>${html}`
   modal.querySelector<HTMLButtonElement>('.close')!.onclick = () => modal.close()
@@ -297,7 +303,7 @@ function renderBody(id: Destination) {
   if (id === 'ISS') {
     inspect(stationPanel(info.ISS))
     $('station-events').onclick = () => openEvents(true)
-    $('station-quiz').onclick = () => quiz(true)
+    $('station-quiz').onclick = () => quiz('ISS')
     $('station-now').onclick = () => {
       $('now').click()
       setStationView('orbit')
@@ -402,50 +408,105 @@ function openEvents(onlyStation = false) {
     .forEach((b, i) => (b.onclick = () => showEvent(i, true)))
 }
 $('events').onclick = () => openEvents()
+const missionPacks = [
+  { id: 'classic', es: 'Gran viaje', en: 'Grand tour', glyph: 'rocket' },
+  { id: 'planets', es: 'Viaje planetario', en: 'Planet trip', glyph: 'orbit' },
+  { id: 'moons', es: 'Lunas misteriosas', en: 'Mystery moons', glyph: 'moon-star' },
+  { id: 'detective', es: 'Detectives del espacio', en: 'Space detectives', glyph: 'search' },
+] as const
+type MissionPack = (typeof missionPacks)[number]['id'] | 'ISS'
 type Progress = { index: number; wrong: Set<string>; won: boolean }
 function fresh(): Progress {
   return { index: 0, wrong: new Set(), won: false }
 }
-let generalProgress = fresh(),
-  issProgress = fresh()
-function quiz(issOnly = false) {
-  const progress = issOnly ? issProgress : generalProgress
-  const questions = issOnly ? missions.filter((q) => q.topic === 'ISS') : missions
+const missionProgress: Record<MissionPack, Progress> = {
+  classic: fresh(),
+  planets: fresh(),
+  moons: fresh(),
+  detective: fresh(),
+  ISS: fresh(),
+}
+function questionsFor(pack: MissionPack) {
+  return missions.filter(({ topic }) =>
+    pack === 'classic' ? topic === undefined || topic === 'ISS' : topic === pack,
+  )
+}
+function earnedStars(progress: Progress) {
+  return progress.index + Number(progress.won)
+}
+function translateMissions(render: () => void) {
+  modal.querySelector<HTMLButtonElement>('.translate')!.onclick = () => {
+    changeLanguage()
+    render()
+    modal.querySelector<HTMLButtonElement>('.translate')!.focus()
+  }
+}
+function openMissions() {
+  const cards = missionPacks.map(({ id, es, en, glyph }) => {
+    const total = questionsFor(id).length
+    const progress = missionProgress[id]
+    const count = earnedStars(progress)
+    const complete = progress.index === total
+    return `<button class="mission-pack" data-pack="${id}">
+      <span class="pack-icon" aria-hidden="true">${icon(glyph)}</span>
+      <strong>${t(es, en)}</strong>
+      <span class="pack-progress${count ? ' won' : ''}">${icon('star')}${t(`${count} de ${total} estrellas`, `${count} of ${total} stars`)}</span>
+      <span class="pack-action${complete ? ' won' : ''}" aria-hidden="true">${icon(complete ? 'medal' : 'arrow-right')}</span>
+    </button>`
+  })
+  openModal(
+    t('Misiones', 'Missions'),
+    `<p>${t('Elige tu aventura', 'Choose your adventure')}</p><div class="mission-packs">${cards.join('')}</div>`,
+    'missions',
+  )
+  modal.querySelectorAll<HTMLButtonElement>('[data-pack]').forEach((button) => {
+    button.onclick = () => {
+      quiz(button.dataset.pack as MissionPack)
+      $('modal-title').focus()
+    }
+  })
+  translateMissions(openMissions)
+}
+function quiz(pack: MissionPack) {
+  const progress = missionProgress[pack]
+  const questions = questionsFor(pack)
   const q = questions[progress.index]
+  const back = `<button class="wide" id="allMissions">${icon('arrow-left')}${t('Todas las misiones', 'All missions')}</button>`
   if (!q) {
     openModal(
       t('¡Misión cumplida!', 'Mission complete!'),
       `<div class="award">${icon('medal')}</div>
     <p>${t('Has conseguido las ' + questions.length + ' estrellas. ¡Gran trabajo!', 'You earned all ' + questions.length + ' stars. Great job!')}</p>
-    <button class="primary" id="again">${t('Volver a jugar', 'Play again')}</button>`,
+    <button class="primary" id="again">${t('Volver a jugar', 'Play again')}</button>${back}`,
       'missions',
     )
     $('again').onclick = () => {
-      if (issOnly) issProgress = fresh()
-      else generalProgress = fresh()
-      quiz(issOnly)
+      missionProgress[pack] = fresh()
+      quiz(pack)
+      $('modal-title').focus()
     }
   } else {
-    const count = progress.index + Number(progress.won)
+    const count = earnedStars(progress)
     const stars = questions
       .map((_, i) => '<span class="' + (i < count ? 'won' : '') + '">' + icon('star') + '</span>')
       .join('')
     const title =
-      (issOnly ? 'ISS · ' : '') +
+      (pack === 'ISS' ? 'ISS · ' : '') +
       t('Misión ', 'Mission ') +
       (progress.index + 1) +
       t(' de ', ' of ') +
       questions.length
+    const hint = `<span class="mission-hint">${icon('lightbulb')}<span><b>${t('Pista', 'Hint')}</b> ${q.hint}</span></span>`
     const feedback = progress.won
       ? '<b>' + t('¡Acertaste!', 'Correct!') + '</b> ' + q.explanation
       : progress.wrong.size
-        ? t('¡Casi! Prueba con otro astro.', 'Almost! Try another answer.')
+        ? t('¡Casi! Prueba otra vez.', 'Almost! Try again.') + hint
         : ''
     openModal(
       title,
       `<div class="stars">${stars}</div><h2 class="question">${q.question}</h2><div class="answers">${q.options.map(chip).join('')}</div>
       <p role="status" id="feedback">${feedback}</p>
-      ${progress.won ? '<button class="primary" id="nextMission">' + (count === questions.length ? t('Ver medalla', 'See medal') : t('Siguiente misión', 'Next mission')) + icon('arrow-right') + '</button>' : ''}`,
+      ${progress.won ? '<button class="primary" id="nextMission">' + (count === questions.length ? t('Ver medalla', 'See medal') : t('Siguiente misión', 'Next mission')) + icon('arrow-right') + '</button>' : ''}${back}`,
       'missions',
     )
     modal.querySelectorAll<HTMLButtonElement>('[data-id]').forEach((b) => {
@@ -455,7 +516,7 @@ function quiz(issOnly = false) {
       b.onclick = () => {
         if (answer === q.answer) progress.won = true
         else progress.wrong.add(answer)
-        quiz(issOnly)
+        quiz(pack)
         modal.querySelector<HTMLButtonElement>('#nextMission, .answers button:enabled')?.focus()
       }
     })
@@ -464,15 +525,18 @@ function quiz(issOnly = false) {
         progress.index++
         progress.won = false
         progress.wrong.clear()
-        quiz(issOnly)
+        quiz(pack)
+        $('modal-title').focus()
       }
   }
-  modal.querySelector<HTMLButtonElement>('.translate')!.onclick = () => {
-    changeLanguage()
-    quiz(issOnly)
+  $('allMissions').onclick = () => {
+    openMissions()
+    const target = pack === 'ISS' ? 'classic' : pack
+    modal.querySelector<HTMLButtonElement>(`[data-pack="${target}"]`)!.focus()
   }
+  translateMissions(() => quiz(pack))
 }
-$('missions').onclick = () => quiz()
+$('missions').onclick = openMissions
 $('view').onclick = () => {
   const options = {
     labels: t('Nombres', 'Names'),
