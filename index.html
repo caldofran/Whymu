@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#07081b" />
+    <title>Órbita · Explora el sistema solar</title>
+    <link rel="icon" href="/orbita.svg" />
+  </head>
+  <body>
+    <main>
+      <div id="space">
+        <canvas
+          aria-label="Sistema solar en tres dimensiones. Arrastra para girar o usa las flechas."
+        ></canvas>
+        <div id="labels"></div>
+      </div>
+      <header>
+        <button id="brand" aria-label="Órbita, volver al sistema solar">
+          <img src="/orbita.svg" alt="" />Órbita
+        </button>
+        <nav class="glass">
+          <button id="explore" class="active"><i data-lucide="compass"></i>Explorar</button>
+          <button id="events"><i data-lucide="calendar-days"></i>Eventos</button>
+          <button id="missions"><i data-lucide="rocket"></i>Misiones</button>
+        </nav>
+        <div class="tools">
+          <button id="help" class="round glass" aria-label="Cómo explorar">
+            <i data-lucide="circle-help"></i>
+          </button>
+          <button id="full" class="round glass" aria-label="Pantalla completa">
+            <i data-lucide="maximize"></i>
+          </button>
+        </div>
+      </header>
+      <div id="zoom">
+        <div class="glass">
+          <button id="closer" aria-label="Acercar"><i data-lucide="plus"></i></button>
+          <button id="farther" aria-label="Alejar"><i data-lucide="minus"></i></button>
+        </div>
+        <button class="round glass" id="home" aria-label="Restablecer vista">
+          <i data-lucide="scan"></i>
+        </button>
+      </div>
+      <button id="back" class="glass pill" hidden><i data-lucide="arrow-left"></i>Sistema solar</button>
+      <aside id="detail" class="glass" hidden></aside>
+      <footer>
+        <button id="catalog" aria-label="Astros" class="glass pill">
+          <i data-lucide="orbit"></i><span>Astros</span><i data-lucide="chevron-up"></i>
+        </button>
+        <section id="clock" class="glass" aria-label="Máquina del tiempo">
+          <button id="now"><b></b>En vivo</button>
+          <button id="date"><span></span><i data-lucide="chevron-down"></i></button>
+          <div class="transport">
+            <button id="rewind" aria-label="Retroceder en el tiempo"><i data-lucide="rewind"></i></button>
+            <button id="play" aria-label="Pausar"><i data-lucide="pause"></i></button>
+            <button id="forward" aria-label="Avanzar en el tiempo">
+              <i data-lucide="fast-forward"></i>
+            </button>
+          </div>
+          <button id="speed"><span>1×</span><i data-lucide="chevron-down"></i></button>
+        </section>
+        <button id="view" aria-label="Vista" class="glass pill">
+          <i data-lucide="layers"></i><span>Vista</span><i data-lucide="chevron-up"></i>
+        </button>
+      </footer>
+      <dialog class="glass" aria-labelledby="modal-title"></dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
