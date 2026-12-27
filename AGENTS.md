@@ -1,28 +1,28 @@
-# Trabajar en Órbita
+# Working on Órbita
 
-Órbita es una web educativa en español e inglés para niños de 7 a 10 años. La experiencia principal es táctil en iPad. Conserva también el uso con ratón, trackpad y teclado.
+Órbita is a bilingual solar system explorer for children aged 7 to 10. Design for touch on iPad first. Keep mouse, trackpad and keyboard controls working too.
 
-## Antes de editar
+## Before editing
 
-1. Revisa `git status -sb` y los cambios locales. Trabaja sobre las fuentes. Vite regenera `dist/`.
-2. Para instalar, arrancar o probar en un iPad físico, consulta el [README](README.md#instalar-el-proyecto). La aplicación se ejecuta en el navegador con TypeScript, Vite y Three.js. No necesita servidor de aplicación ni claves.
-3. Abre la sección de la guía correspondiente a tu cambio.
+1. Run `git status -sb` and review any local changes. Edit the source files. Vite regenerates `dist/` on each build.
+2. Follow the [README](README.md#getting-started) to install the project, start the app or test on a physical iPad. The app uses TypeScript, Vite and Three.js and runs in the browser without a backend or API keys.
+3. Read the section of the technical guide that covers your change.
 
-| Si vas a cambiar… | Consulta |
+| If you are changing… | Read |
 | --- | --- |
-| Navegación, reloj, gestos, idioma o accesibilidad | [Interfaz y estado](docs/guia-tecnica.md#interfaz-y-estado) |
-| Preguntas, pistas, medallas o aventuras | [Misiones](docs/guia-tecnica.md#misiones) |
-| Fichas, cuerpos celestes, órbitas, texturas o cámara | [Astros y escena 3D](docs/guia-tecnica.md#astros-y-escena-3d) |
-| Eclipses, alineaciones, diagramas o historia de la estación | [Eventos](docs/guia-tecnica.md#eventos) |
-| Posición, modelo o proveedores de la ISS | [Estación espacial](docs/guia-tecnica.md#estación-espacial) |
-| Pruebas, recursos estáticos o publicación | [Verificación y entrega](docs/guia-tecnica.md#verificación-y-entrega) |
+| Navigation, the clock, gestures, language or accessibility | [Interface and state](docs/technical-guide.md#interface-and-state) |
+| Questions, hints, medals or adventures | [Missions](docs/technical-guide.md#missions) |
+| Fact cards, celestial bodies, orbits, textures or the camera | [Celestial bodies and the 3D scene](docs/technical-guide.md#celestial-bodies-and-the-3d-scene) |
+| Eclipses, alignments, diagrams or station history | [Events](docs/technical-guide.md#events) |
+| ISS tracking, the station model or data providers | [Space station](docs/technical-guide.md#space-station) |
+| Tests, static assets or deployment | [Testing and deployment](docs/technical-guide.md#testing-and-deployment) |
 
-## Durante el cambio
+## While working
 
-- Usa frases cortas y ejemplos concretos. Mantén equivalentes los textos, controles y etiquetas accesibles en ambos idiomas. Usa identificadores estables para la lógica.
-- Distingue los cálculos físicos de las escalas ilustrativas y las demostraciones. Deja una referencia a la fuente al añadir datos científicos, fechas o recursos de terceros.
-- Si se reparte el trabajo, acuerda primero identificadores, tipos y archivos con cada agente. Reserva una revisión independiente y prueba el resultado integrado. `src/main.ts` concentra muchos flujos y conviene que lo edite una sola persona a la vez.
+- Use short sentences and concrete examples. Keep text, controls and accessible labels equivalent in Spanish and English. Use stable IDs for application logic.
+- Distinguish calculated positions from visual scales and demonstrations. Cite sources for new scientific facts, dates and third-party assets.
+- When splitting work across agents, agree on IDs, types and file ownership first. Arrange an independent review and test the integrated result. Assign `src/main.ts` to one contributor at a time because many features share it.
 
-## Antes de entregar
+## Before handing off
 
-Para cambios de código o contenido, ejecuta `npm test` y `npm run build`. Si cambia lo que se ve o se puede tocar, sigue también las [pruebas de navegador](docs/guia-tecnica.md#verificación-y-entrega). Para cambios solo de documentación, comprueba los enlaces, los comandos y su correspondencia con el código. Revisa el diff, indica qué verificaste y distingue las pruebas con perfil de iPad de las realizadas en un dispositivo físico.
+Run `npm test` and `npm run build` for code or educational content changes. For visual or interaction changes, also run the [browser tests](docs/technical-guide.md#testing-and-deployment). For documentation updates, check links and commands against the current code. Review the diff and report what you verified. Distinguish tests using an iPad browser profile from tests on a physical device.

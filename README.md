@@ -1,89 +1,101 @@
 # Órbita
 
-Un sistema solar en 3D para explorar en familia en **español e inglés**. El botón EN o ES cambia el idioma sin perder la fecha, la vista ni la pregunta en curso. El navegador recuerda el idioma cuando el almacenamiento local está disponible.
+Explore the solar system in 3D with your family. Travel through time, follow the International Space Station and solve missions in **English and Spanish**. Tap **EN** or **ES** to switch languages without losing your view, date or current question. Your browser remembers the language when local storage is available.
 
-Las imágenes se sirven con la web y los cálculos se realizan en el navegador. El seguimiento de la ISS consulta datos orbitales públicos por Internet. No requiere cuentas, claves de API ni acceso a la ubicación del dispositivo.
+The app includes its images and runs the calculations in your browser. The ISS tracker fetches public orbital data over the internet. You can explore without an account, API key or access to your device’s location.
 
-Para contribuir al proyecto, empieza por las [instrucciones para agentes](AGENTS.md). La [guía técnica](docs/guia-tecnica.md) explica cómo ampliar las misiones, los astros, los eventos y el seguimiento de la ISS, y cómo verificar los cambios.
+Contributors can start with the [agent instructions](AGENTS.md). The [technical guide](docs/technical-guide.md) explains how to add missions, celestial bodies and events, extend ISS tracking and test your changes.
 
-## Instalar el proyecto
+## Getting started
 
-Con Git, Node.js 22.17 o superior y npm instalados, ejecuta
+Install Git, Node.js 22.17 or later and npm. Then run the following commands.
 
 ```sh
 git clone https://github.com/caldofran/solar-system.git
 cd solar-system
 npm ci
+npm run dev
 ```
 
-## Abrir en el iPad
+Open the local address printed by Vite. The 3D view requires WebGL 2. On devices without WebGL 2, you can still read fact cards and play missions.
 
-Desde la carpeta del proyecto en el Mac, ejecuta
+## Open on an iPad
+
+Connect your computer and iPad to the same trusted network. From the project folder on your computer, run the following command.
 
 ```sh
 npm run ipad
 ```
 
-Conecta el iPad a la misma red de confianza y abre en Safari la dirección de **Network** que muestra Vite con el puerto 4173. Si aparecen varias direcciones, elige la del Wi-Fi del Mac. Deja el Mac encendido y el proceso activo durante la sesión. Para detenerlo pulsa Control + C. Si quieres alojarlo de forma permanente, `npm run build` genera la carpeta estática `dist/` para servir en la raíz de un sitio.
+On your iPad, open Safari and enter the **Network** address Vite shows for port 4173. If you see several addresses, choose the one for your computer’s Wi-Fi connection. Keep the computer awake and the process running while you explore. Press **Ctrl+C** to stop the server.
 
-Para trabajar en el código usa `npm run dev`. La vista 3D requiere WebGL 2. Si el dispositivo no lo admite, se puede seguir leyendo las fichas y jugando a las misiones.
+For permanent hosting, `npm run build` generates a static site in `dist/` that you can serve from the root of a domain. See the [deployment notes](docs/technical-guide.md#testing-and-deployment) for hosting under a subpath.
 
-## Seguir la Estación Espacial Internacional
+## Track the International Space Station
 
-Pulsa **ISS** en la barra superior o en la ficha de la Tierra. La vista «Seguir la ISS» muestra el globo, la estación y un mapa del recorrido sobre la superficie terrestre. El punto amarillo señala el lugar de la Tierra que tiene la estación encima. La distancia a una ciudad de referencia se mide desde ese punto sobre la superficie, sin incluir la altitud. Toca el modelo o pulsa «Ver estación» para girarlo y ampliarlo.
+Tap **ISS** in the top bar or on Earth’s card. **Track ISS** shows the globe, the station and a map of its path over Earth’s surface. The yellow dot marks the point directly below the station. The distance to a reference city is measured along the surface from that point, excluding the station’s altitude. Tap the model or choose **See station** to rotate it and zoom in.
 
-- **Posición estimada**. La web calcula la posición a la hora del reloj con SGP4 mediante [satellite.js](https://github.com/shashwatak/satellite-js). Usa datos orbitales del objeto 25544 de [CelesTrak](https://celestrak.org/NORAD/elements/) y, como respaldo, [Where the ISS at?](https://wheretheiss.at/w/developer). La fecha junto a la fuente es la referencia de la órbita. La posición es una predicción, con posibles desviaciones tras maniobras. La estación, su altura y la iluminación se representan a escala ilustrativa.
-- **Órbita de ejemplo**. El cálculo con datos reales se limita a las 24 horas anteriores y las 72 posteriores al instante de referencia. Fuera de ese intervalo se muestra una órbita circular de demostración. La copia incluida y los datos guardados en el navegador tienen los mismos límites de validez. La web busca actualizaciones al visitar la ISS, habitualmente cada cuatro horas mientras la ficha está abierta. Si falla la descarga, vuelve a intentarlo con el proveedor de respaldo.
-- **Historia de la ISS**. Los tres hitos muestran el modelo moderno junto al relato del lanzamiento de Zarya, la llegada de la primera tripulación y la llegada de la cúpula. Para fechas anteriores al lanzamiento de 1998 se oculta la estación. Consulta los [datos de NASA sobre la ISS](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/) y los [elementos que la componen](https://www.nasa.gov/international-space-station/international-space-station-assembly-elements/).
-- **Misiones de la ISS**. Puedes jugar las tres preguntas desde la ficha de la estación. También aparecen en «Gran viaje».
+- **Estimated position** uses [satellite.js](https://github.com/shashwatak/satellite-js) and the SGP4 model to calculate the station’s position at the time shown on the clock. Orbital data for object 25544 comes from [CelesTrak](https://celestrak.org/NORAD/elements/), with [Where the ISS at?](https://wheretheiss.at/w/developer) as a backup. The date next to the source is the reference time for the data. The estimate can drift after maneuvers. The model’s size, altitude and lighting are illustrative.
+- **Demo orbit** shows a circular orbit when the selected time falls outside the range of available data. Estimates cover 24 hours before to 72 hours after the reference time. The same limits apply to bundled and cached data. The app checks for updates when you visit the ISS and typically refreshes the data every four hours while the card stays open. If the download fails, it tries the backup provider.
+- **ISS history** pairs the modern station model with three milestones. Explore the launch of Zarya, the arrival of the first crew and the arrival of the Cupola. The station is hidden before the 1998 launch. Learn more from NASA’s [ISS facts and figures](https://www.nasa.gov/international-space-station/space-station-facts-and-figures/) and [guide to station components](https://www.nasa.gov/international-space-station/international-space-station-assembly-elements/).
+- **ISS missions** lets you play three questions from the station card. The same questions also appear in **Grand tour**.
 
-## Jugar en familia
+## Play together
 
-Abre **Misiones** para elegir entre cuatro aventuras con 32 preguntas diferentes. Si fallas, recibirás una pista y podrás volver a intentarlo. Cada acierto trae una explicación y una estrella. Al completar una aventura ganas una medalla y puedes volver a jugarla.
+Open **Missions** to choose from four adventures with 32 distinct questions. If you miss a question, you get a hint and another try. Each correct answer earns a star and reveals an explanation. Finish an adventure to win a medal and play again.
 
-| Aventura | En inglés | Misiones |
+| Adventure | Spanish name | Missions |
 | --- | --- | ---: |
-| Gran viaje | Grand tour | 14 |
-| Viaje planetario | Planet trip | 6 |
-| Lunas misteriosas | Mystery moons | 6 |
-| Detectives del espacio | Space detectives | 6 |
+| Grand tour | Gran viaje | 14 |
+| Planet trip | Viaje planetario | 6 |
+| Mystery moons | Lunas misteriosas | 6 |
+| Space detectives | Detectives del espacio | 6 |
 
-Prueba a leer la pregunta en español y la pista o la explicación en inglés con **EN**. Puedes cambiar de aventura o volver al mapa para buscar una respuesta en las fichas. Cada aventura conserva sus estrellas e intentos mientras la página siga abierta, hasta que la recargues.
+Try reading a question in Spanish and tapping **EN** to read the hint or explanation in English. You can switch adventures or return to the map to look up an answer on a fact card. Each adventure keeps its stars and attempts until you reload or close the page.
 
-## Tres cosas que podéis probar
+## Three things to try
 
-1. **¿Qué gira alrededor de qué?** Toca la Tierra, cambia la velocidad a un día por segundo y observa la Luna. Prueba después con Júpiter. Pulsa «Ahora» para volver al tiempo real.
-2. **¿Quién tapa el Sol?** En Eventos elige el eclipse del 12 de agosto de 2026. Identifica los tres astros, avanza un día y pulsa «Volver al instante». Compara la posición de la Luna con la del eclipse lunar del 3 de marzo de 2026.
-3. **¿Dónde se esconde el hielo?** Visita Europa desde el menú Astros y busca después los anillos de Saturno. ¿En qué se parecen? Prueba después «Lunas misteriosas».
+1. **What orbits what?** Tap Earth, set the clock to one day per second and watch the Moon. Try Jupiter next. Tap **Now** to return to real time.
+2. **What blocks the Sun?** In **Events**, choose the solar eclipse of August 12, 2026. Identify the three bodies, advance one day and tap **Return to this moment**. Compare the Moon’s position with its position during the lunar eclipse of March 3, 2026.
+3. **Where is the ice?** Visit Europa from the **Objects** menu, then find Saturn’s rings. What do they have in common? Try **Mystery moons** next.
 
-| Acción | Pantalla táctil | Ratón, teclado o trackpad |
+## Controls
+
+| Action | Touchscreen | Mouse, keyboard or trackpad |
 | --- | --- | --- |
-| Explorar un astro | Tocar el astro o su nombre | Clic o menú Astros |
-| Girar la cámara | Arrastrar con un dedo | Arrastrar o usar las flechas |
-| Acercarse y alejarse | Pellizcar o botones + y − | Rueda, pellizco o teclas + y − |
-| Desplazar el mapa | Arrastrar con dos dedos | Mayús y arrastrar, o botón derecho |
-| Recentrar | Botón de encuadre | Tecla 0 |
-| Pausar o reanudar | Botón central del reloj | Espacio cuando el foco está en el mapa |
-| Volver | Sistema solar o Explorar | Esc |
+| Explore an object | Tap the object or its name | Click the object or use the Objects menu |
+| Rotate the camera | Drag with one finger | Drag or use the arrow keys |
+| Zoom | Pinch or use the + and − buttons | Scroll, pinch or press + and − |
+| Pan the map | Drag with two fingers | Shift-drag or drag with the right mouse button |
+| Recenter | Tap Reset view | Press 0 |
+| Pause or resume | Tap the middle clock button | Press Space while the map has focus |
+| Go back | Tap Solar system or Explore | Press Esc |
 
-## Qué representa la simulación
+## How the simulation works
 
-- El reloj comienza con la fecha y la hora del dispositivo. Se puede explorar entre 1900 y 2100. Las fechas y horas se muestran en la zona horaria del navegador.
-- [Astronomy Engine](https://github.com/cosinekitty/astronomy) calcula las posiciones en el plano de referencia de la eclíptica J2000. Las líneas son elipses osculatrices, aproximaciones a las trayectorias en ese instante. El mapa incluye los ocho planetas, el Sol, Plutón, la Luna y los cuatro grandes satélites de Júpiter.
-- El mapa inicial amplía los astros y comprime las distancias. En **Vista → Distancias proporcionales** se aplica una sola escala a las posiciones de los planetas y Plutón, conservando los tamaños exagerados. Las fichas de lunas permiten examinarlas sin que el planeta las oculte.
-- La iluminación, la orientación de las superficies, el campo de estrellas y los puntos del cinturón son ilustrativos. No se simulan las fases, las sombras locales ni la cobertura de un eclipse en una ciudad concreta.
-- Además de los tres hitos de la ISS, hay 16 eventos astronómicos. La línea discontinua une los extremos de la alineación. Las posiciones 3D cambian con el reloj. El esquema de la ficha permanece en el instante indicado, con tamaños y distancias adaptados. En los eclipses se amplía la separación Tierra-Luna. Para el tránsito y la conjunción se mantienen las proporciones de las distancias entre los tres astros.
-- Fuentes de las fichas y los eventos en [NASA Science](https://science.nasa.gov/solar-system/), los [catálogos de eclipses](https://eclipse.gsfc.nasa.gov/eclipse.html), el [catálogo de tránsitos](https://eclipse.gsfc.nasa.gov/transit/catalog/MercuryCatalog.html) y [la conjunción de 2020](https://www.timeanddate.com/astronomy/planets/great-conjunction). Los enlaces por año están en `src/astro.ts`.
+- The clock starts at your device’s current date and time. You can explore from 1900 through 2100. Dates and times appear in your browser’s time zone.
+- [Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates positions in the J2000 ecliptic frame. The orbit lines are osculating ellipses that approximate each path at the selected instant. The map includes the eight planets, the Sun, Pluto, Earth’s Moon and Jupiter’s four Galilean moons.
+- The default map enlarges objects and compresses distances. **View → Proportional distances** uses one distance scale for the planets and Pluto while keeping the objects enlarged. Open a moon’s card to examine it even when its planet blocks the view.
+- Lighting, surface orientation, the star field and the dots in the asteroid belt are illustrative. The simulation does not calculate phases, local shadows or how much of an eclipse is visible from a particular city.
+- Alongside the three ISS milestones, the app includes 16 astronomical events. A dashed line connects the outermost objects in an alignment. The 3D positions follow the clock, while the card’s diagram shows the selected event at a fixed instant. Diagrams adjust sizes and distances for clarity. The eclipse view enlarges the Earth–Moon separation. Transit and conjunction views preserve the relative distances between the three bodies.
 
-## Pruebas
+The fact cards and events draw on [NASA Science](https://science.nasa.gov/solar-system/), NASA’s [eclipse catalogs](https://eclipse.gsfc.nasa.gov/eclipse.html) and [Mercury transit catalog](https://eclipse.gsfc.nasa.gov/transit/catalog/MercuryCatalog.html), and [the 2020 great conjunction](https://www.timeanddate.com/astronomy/planets/great-conjunction). See [src/astro.ts](src/astro.ts) for sources by year.
 
-- `npm test` comprueba posiciones, rotaciones, órbitas, eventos, recuperación de datos de la ISS y paridad del contenido bilingüe.
-- `npm run build` comprueba los tipos y compila el sitio.
-- `npm run test:ui` usa Chrome instalado y Playwright con perfil táctil de iPad, con la web de desarrollo en el puerto 5173. Para la versión compilada usa `ORBITA_URL=http://localhost:4173/ npm run test:ui`.
-- Para probar WebKit instala el navegador con `npx playwright install webkit` y ejecuta `BROWSER=webkit npm run test:ui`. Las pruebas de arrastre y pellizco usan CDP y solo se ejecutan en Chrome.
+## Tests
 
-## Recursos visuales
+- `npm test` checks positions, rotations, orbits, events, ISS data retrieval and consistency between languages.
+- `npm run build` checks TypeScript types and builds the site.
+- `npm run test:ui` runs Playwright with an iPad touch profile in an installed copy of Chrome. Start the development server on port 5173 first. For a production build already running on port 4173, use `ORBITA_URL=http://localhost:4173/ npm run test:ui`.
+- To test with WebKit, install it with `npx playwright install webkit` and run `BROWSER=webkit npm run test:ui` against the development server. Drag and pinch tests use the Chrome DevTools Protocol and run only in Chrome.
 
-Los nombres y coordenadas de las 243 ciudades de referencia de `src/cities.json` proceden de [Natural Earth, Populated Places 1:110m](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/), de dominio público. La selección es limitada y las distancias son aproximadas.
+## Data and visual credits
 
-Mapas de planetas, Luna, nubes y Sol de [Solar System Scope](https://www.solarsystemscope.com/textures/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), con ajustes de color e iluminación en 3D. Mapas de Ío, Europa y Calisto de [USGS, JPL y Caltech](https://space.jpl.nasa.gov/tmaps/jupiter.html). Mosaico de Plutón de [NASA/JHUAPL/SwRI](https://science.nasa.gov/resource/pluto-global-color-map/). [Mapa de Ganímedes](https://commons.wikimedia.org/wiki/File:Ganymede_map_by_Askaniy.png) de Askaniy Anpilogov, USGS, Björn Jónsson, NASA/JPL-Caltech/SwRI/MSSS y Brian Swift, convertido a JPEG y distribuido bajo [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Fondo estelar artístico generado para este proyecto. Los avisos de las bibliotecas están en `public/licenses.txt`.
+The names and coordinates of the 243 reference cities in [src/cities.json](src/cities.json) come from the public domain [Natural Earth populated places dataset at 1:110m](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/). The list is limited and distances are approximate.
+
+- Planet, Moon, cloud and Sun maps come from [Solar System Scope](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with adjustments to color and lighting in 3D.
+- Io, Europa and Callisto maps come from [USGS, JPL and Caltech](https://space.jpl.nasa.gov/tmaps/jupiter.html).
+- The Pluto mosaic comes from [NASA/JHUAPL/SwRI](https://science.nasa.gov/resource/pluto-global-color-map/).
+- The [Ganymede map](https://commons.wikimedia.org/wiki/File:Ganymede_map_by_Askaniy.png) is by Askaniy Anpilogov, USGS, Björn Jónsson, NASA/JPL-Caltech/SwRI/MSSS and Brian Swift. The JPEG conversion is distributed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- The artistic star field was generated for this project.
+
+See [public/licenses.txt](public/licenses.txt) for third-party library notices.
