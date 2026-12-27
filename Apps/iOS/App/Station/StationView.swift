@@ -244,7 +244,7 @@ private struct StationGroundMap: View {
     let route: StationRoute?
     let english: Bool
 
-    private static let image = SolarArt.asset("earth_daymap", extension: "jpg", subdirectory: "maps")
+    private static let image = SolarArt.mapURL("earth_daymap")
         .flatMap { UIImage(contentsOfFile: $0.path) }
 
     var body: some View {

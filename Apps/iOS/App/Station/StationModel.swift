@@ -213,7 +213,7 @@ private enum StationFinish: Int, CaseIterable {
 
     @MainActor var material: PhysicallyBasedMaterial {
         let color = SolarArt.color(hex)
-        var material = PhysicallyBasedMaterial()
+        var material = SolarArt.surfaceTemplate
         material.baseColor = .init(tint: color)
         material.metallic = .init(floatLiteral: self == .window ? 0.22 : 0.13)
         material.roughness = .init(floatLiteral: self == .window ? 0.25 : 0.66)

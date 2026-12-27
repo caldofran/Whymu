@@ -7,6 +7,18 @@ struct ProfilePicker: View {
     @State private var draft: ProfileDraft?
 
     var body: some View {
+        // Keep the keyboard in the same presentation while returning to the crew.
+        if let original = draft {
+            ProfileEditor(english: english, draft: original, dismiss: { draft = nil }) { edited in
+                players.saveProfile(id: edited.profileID, name: edited.name, avatar: edited.avatar)
+                AppFeedback.tap()
+            }
+        } else {
+            crew
+        }
+    }
+
+    private var crew: some View {
         VStack(spacing: 0) {
             GameHeader(title: english ? "Crew" : "Tripulación", english: english, dismiss: { dismiss() })
             ScrollView {
@@ -31,12 +43,6 @@ struct ProfilePicker: View {
         .background { GameBackdrop() }
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
-        .sheet(item: $draft) { original in
-            ProfileEditor(english: english, draft: original) { edited in
-                players.saveProfile(id: edited.profileID, name: edited.name, avatar: edited.avatar)
-                AppFeedback.tap()
-            }
-        }
     }
 
     private var activeCard: some View {
@@ -217,8 +223,7 @@ struct ProfilePicker: View {
     }
 }
 
-private struct ProfileDraft: Identifiable {
-    let id = UUID()
+private struct ProfileDraft {
     var profileID: UUID?
     var name = ""
     var avatar = "🧑‍🚀"
@@ -227,8 +232,9 @@ private struct ProfileDraft: Identifiable {
 private struct ProfileEditor: View {
     let english: Bool
     @State var draft: ProfileDraft
+    @FocusState private var editingNickname: Bool
+    let dismiss: () -> Void
     let onSave: (ProfileDraft) -> Void
-    @Environment(\.dismiss) private var dismiss
 
     private let avatars: [(emoji: String, en: String, es: String)] = [
         ("🧑‍🚀", "Astronaut", "Astronauta"), ("🚀", "Rocket", "Cohete"),
@@ -246,6 +252,8 @@ private struct ProfileEditor: View {
                     VStack(alignment: .leading, spacing: 8) {
                         GameHeading(title: english ? "Nickname" : "Apodo")
                         TextField(english ? "Your nickname" : "Tu apodo", text: $draft.name)
+                            .focused($editingNickname)
+                            .autocorrectionDisabled()
                             .textContentType(.nickname)
                             .textInputAutocapitalization(.words)
                             .submitLabel(.done)
@@ -304,6 +312,7 @@ private struct ProfileEditor: View {
 
     private func save() {
         guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        editingNickname = false
         onSave(draft)
         dismiss()
     }

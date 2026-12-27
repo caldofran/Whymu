@@ -83,7 +83,7 @@ final class SolarViewport: UIView {
         clipsToBounds = true
         backgroundColor = SolarArt.color(0x050817)
         renderer.environment.background = .color(SolarArt.color(0x050817))
-        renderer.renderOptions = [.disableCameraGrain, .disableMotionBlur, .disableDepthOfField]
+        renderer.renderOptions.formUnion([.disableCameraGrain, .disableMotionBlur, .disableDepthOfField])
         renderer.isUserInteractionEnabled = false
         renderer.isAccessibilityElement = false
         addSubview(renderer)

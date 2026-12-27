@@ -41,6 +41,10 @@ Use the [web content guide](technical-guide.md#missions) to author both language
 
 The game keys use topic, answer and sorted option IDs. Keep this combination unique and stable across languages and releases. When introducing an adventure, update the native adventure list and its filters too. App controls use the in-app language preference. System permission prompts and the widget follow the system localization through String Catalogs.
 
+The app's **Prepare planet maps** build phase uses macOS `sips` to prepare PNGs for the simulator. The iOS 27.3 simulator's JPEG decoder repeatedly requested an unsupported RGBA pixel buffer. Physical devices still use the original JPEGs. Use `SolarArt.mapURL` in the app and add the source JPEG to `public/maps`. The app and games share a thumbnail cache.
+
+Call `await players.load()` before updating a new `PlayerStore`. A widget discovery received during startup is queued for the saved explorer. SwiftData opens and writes on a separate actor. Tests that reopen a store should first call `await players.waitForPendingSaves()`.
+
 ## Verification
 
 Run the [web checks](../README.md#tests) and these checks from the repository root. Replace the simulator name with one from `xcrun simctl list devices available` if needed.
@@ -65,3 +69,14 @@ xcodebuild build -project Apps/iOS/Orbita.xcodeproj -scheme Orbita \
 ```
 
 On physical devices, check tabletop placement and tracking, heading calibration, denied permissions, haptics, audio, notification delivery, widget updates and optional iCloud sync between two devices. Confirm smooth navigation and thermal behavior on the oldest device you plan to support.
+
+## Simulator console
+
+After reproducing a problem, inspect the app process. Replace `booted` with the simulator UDID when multiple simulators are running.
+
+```sh
+xcrun simctl spawn booted log show --last 5m --style compact \
+  --predicate 'process == "Orbita" AND (messageType == error OR messageType == fault)'
+```
+
+In the iOS 27.3 simulator a standalone SwiftUI text field also produced `UIKBRenderingLog`, `UIScreen` coordinate conversion and keyboard haptic messages. An empty RealityKit `ARView` emitted skybox and shader archive warnings. Adding one sphere reproduced the `meshShadowCasterProgrammableBlending` pipeline failure. Compare the affected interaction, screenshots and hardware behavior before changing app code. Keep logging enabled so new symbol, texture and persistence failures stay visible.

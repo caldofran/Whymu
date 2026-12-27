@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct OrbitaApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
         @State private var players = PlayerStore(
             inMemory: ProcessInfo.processInfo.arguments.contains("-OrbitaUITest"))
@@ -22,6 +23,22 @@ struct OrbitaApp: App {
                 .environment(\.locale, Locale(identifier: english ? "en_GB" : "es_ES"))
                 .preferredColorScheme(.dark)
                 .fontDesign(.rounded)
+                .disabled(players.isLoading)
+                .accessibilityHidden(players.isLoading)
+                .overlay {
+                    if players.isLoading {
+                        ZStack {
+                            OrbitStyle.night.ignoresSafeArea()
+                            ProgressView(english ? "Loading explorers…" : "Cargando exploradores…")
+                                .foregroundStyle(.white)
+                                .tint(.white)
+                        }
+                    }
+                }
+                .task { await players.load() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .background { players.protectPendingSaves() }
+                }
         }
     }
 }

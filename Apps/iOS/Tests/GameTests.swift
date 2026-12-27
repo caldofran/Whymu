@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Orbita
 
 @MainActor
@@ -24,13 +25,54 @@ private final class TestExplorerCloud: NSObject, ExplorerCloudStore {
 
 @MainActor
 struct GameTests {
-    @Test func unavailableCloudKeepsProgressLocalAndOptOutStopsUploads() throws {
+    @Test func orderedProfileSavesSurviveReopening() async throws {
+        let suite = "OrbitaGameTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let url = folder.appendingPathComponent("Profiles.store")
+        let id: UUID
+        do {
+            let store = PlayerStore(storeURL: url, defaults: defaults)
+            await store.load()
+            store.saveProfile(id: nil, name: "Mei", avatar: "🚀")
+            id = try #require(store.activeID)
+            store.discover("Earth")
+            store.saveProfile(id: id, name: "Luna", avatar: "🌙")
+            store.discover("Jupiter")
+            await store.waitForPendingSaves()
+            #expect(!store.localSaveFailed)
+        }
+        let reopened = PlayerStore(storeURL: url, defaults: defaults)
+        reopened.discover("ISS") // A widget can open the station before the database is ready.
+        await reopened.load()
+        await reopened.waitForPendingSaves()
+        #expect(!reopened.localSaveFailed)
+        #expect(reopened.profiles.count == 1)
+        #expect(reopened.activeProfile?.id == id)
+        #expect(reopened.activeProfile?.name == "Luna")
+        #expect(reopened.activeProfile?.discoveries == ["Earth", "Jupiter", "ISS"])
+    }
+
+    @Test func missionAndQuestGlyphsExist() {
+        let glyphs = Adventure.allCases.map(\.glyph) + FieldQuest.allCases.map(\.glyph)
+        for glyph in glyphs {
+            #expect(UIImage(systemName: glyph) != nil, "Missing system symbol: \(glyph)")
+        }
+    }
+
+    @Test func unavailableCloudKeepsProgressLocalAndOptOutStopsUploads() async throws {
         let suite = "OrbitaGameTests." + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let cloud = TestExplorerCloud()
         var account: NSString?
         let store = PlayerStore(inMemory: true, defaults: defaults, makeCloud: { cloud }, currentCloudAccount: { account })
+        await store.load()
 
         store.discover("Earth")
         #expect(store.cloudStatus == .off)
@@ -62,7 +104,7 @@ struct GameTests {
         #expect(store.activeProfile?.discoveries == ["Earth", "Mars", "Jupiter"])
     }
 
-    @Test func cloudConsentOnlyRestoresForTheSameAccount() throws {
+    @Test func cloudConsentOnlyRestoresForTheSameAccount() async throws {
         let suite = "OrbitaGameTests." + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -70,6 +112,7 @@ struct GameTests {
         cloud.available = true
         do {
             let first = PlayerStore(inMemory: true, defaults: defaults, makeCloud: { cloud }, currentCloudAccount: { "First" as NSString })
+            await first.load()
             first.saveProfile(id: nil, name: "Mei", avatar: "🚀")
             first.setSyncEnabled(true)
             #expect(first.cloudStatus == .active)
@@ -77,23 +120,26 @@ struct GameTests {
 
         do {
             let same = PlayerStore(inMemory: true, defaults: defaults, makeCloud: { cloud }, currentCloudAccount: { "First" as NSString })
+            await same.load()
             #expect(same.syncEnabled)
             #expect(same.cloudStatus == .active)
             #expect(same.activeProfile?.name == "Mei")
         }
 
         let different = PlayerStore(inMemory: true, defaults: defaults, makeCloud: { cloud }, currentCloudAccount: { "Second" as NSString })
+        await different.load()
         #expect(!different.syncEnabled)
         #expect(different.cloudStatus == .accountChanged)
         #expect(different.profiles.isEmpty)
         #expect(cloud.syncCalls == 2)
     }
 
-    @Test func explorersKeepTheirOwnProgress() throws {
+    @Test func explorersKeepTheirOwnProgress() async throws {
         let suite = "OrbitaGameTests." + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = PlayerStore(inMemory: true, defaults: defaults)
+        await store.load()
 
         store.saveProfile(id: nil, name: "  Mei  ", avatar: "🚀")
         let mei = try #require(store.activeID)
@@ -125,11 +171,12 @@ struct GameTests {
         #expect(!store.localSaveFailed)
     }
 
-    @Test func wrongAnswersAndReplayTrackQuizSeparatelyFromRewards() throws {
+    @Test func wrongAnswersAndReplayTrackQuizSeparatelyFromRewards() async throws {
         let suite = "OrbitaGameTests." + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = PlayerStore(inMemory: true, defaults: defaults)
+        await store.load()
         let pack = Adventure.ISS.id
 
         store.openISSQuiz()

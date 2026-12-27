@@ -1,6 +1,4 @@
-import ImageIO
 import SwiftUI
-import UIKit
 
 enum GameTheme {
     static let night = Color(red: 0.045, green: 0.055, blue: 0.13)
@@ -158,32 +156,6 @@ struct GameProgress: View {
     }
 }
 
-@MainActor
-private enum GameThumbnails {
-    static let cache = NSCache<NSString, UIImage>()
-    static let names = [
-        "Mercury": "mercury", "Venus": "venus_atmosphere", "Earth": "earth_daymap",
-        "Mars": "mars", "Jupiter": "jupiter", "Saturn": "saturn", "Uranus": "uranus", "Neptune": "neptune",
-        "Sun": "sun", "Moon": "moon", "Pluto": "pluto", "Io": "io", "Europa": "europa",
-        "Ganymede": "ganymede", "Callisto": "callisto",
-    ]
-
-    static func image(_ id: String) -> UIImage? {
-        let key = id as NSString
-        if let cached = cache.object(forKey: key) { return cached }
-        guard let filename = names[id],
-              let url = Bundle.main.url(forResource: filename, withExtension: "jpg", subdirectory: "maps"),
-              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceThumbnailMaxPixelSize: 512,
-              ] as CFDictionary) else { return nil }
-        let thumbnail = UIImage(cgImage: image)
-        cache.setObject(thumbnail, forKey: key)
-        return thumbnail
-    }
-}
-
 struct GamePlanet: View {
     let id: String
     let size: CGFloat
@@ -191,7 +163,7 @@ struct GamePlanet: View {
 
     var body: some View {
         Group {
-            if let art = GameThumbnails.image(id) {
+            if let art = PlanetThumbnails.image(for: id) {
                 Image(uiImage: art)
                     .resizable()
                     .scaledToFill()
@@ -205,7 +177,7 @@ struct GamePlanet: View {
                     }
                     .overlay { Circle().strokeBorder(.white.opacity(0.22)) }
             } else {
-                Image(systemName: id == "ISS" ? "satellite.fill" : "circle.dotted")
+                Image(systemName: id == "ISS" ? Adventure.ISS.glyph : "circle.dotted")
                     .font(.system(size: size * 0.52))
                     .foregroundStyle(GameTheme.cyan)
                     .frame(width: size, height: size)

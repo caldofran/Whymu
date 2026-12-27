@@ -46,8 +46,10 @@ struct ExplorerTests {
         }
         for name in OrbitStyle.objects where !["ISS", "Belt"].contains(name) {
             let texture = ["Earth": "earth_daymap", "Venus": "venus_atmosphere"][name] ?? name.lowercased()
-            #expect(Bundle.main.url(forResource: texture, withExtension: "jpg", subdirectory: "maps") != nil)
+            #expect(SolarArt.mapURL(texture) != nil)
+            #expect(PlanetThumbnails.image(for: name) != nil)
         }
+        #expect(SolarArt.mapURL("earth_clouds") != nil)
         for asset in ["sky.webp", "spark.wav", "cities.json", "LICENSE-SGP4", "LICENSE-AstronomyEngine"] {
             #expect(Bundle.main.url(forResource: asset, withExtension: nil) != nil)
         }

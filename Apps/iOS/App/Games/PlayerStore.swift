@@ -14,7 +14,7 @@ final class LocalExplorer {
     }
 }
 
-struct QuizRun: Codable, Equatable {
+struct QuizRun: Codable, Equatable, Sendable {
     var round = 0
     var correct: Set<String> = []
     var reviewed: Set<String> = []
@@ -32,7 +32,7 @@ struct QuizRun: Codable, Equatable {
     }
 }
 
-struct ExplorerProfile: Codable, Equatable, Identifiable {
+struct ExplorerProfile: Codable, Equatable, Identifiable, Sendable {
     var id = UUID()
     var created = Date()
     var name = ""
@@ -68,6 +68,53 @@ struct ExplorerProfile: Codable, Equatable, Identifiable {
             result.quizzes[pack] = result.quizzes[pack, default: QuizRun()].merged(with: run)
         }
         return result
+    }
+}
+
+@ModelActor
+private actor ExplorerPersistence {
+    private var rows: [UUID: LocalExplorer] = [:]
+
+    static func open(inMemory: Bool, storeURL: URL?) throws -> ExplorerPersistence {
+        let schema = Schema([LocalExplorer.self])
+        let configuration: ModelConfiguration
+        if let storeURL, !inMemory {
+            configuration = ModelConfiguration("OrbitaExplorers", schema: schema, url: storeURL, cloudKitDatabase: .none)
+        } else {
+            configuration = ModelConfiguration(
+                "OrbitaExplorers", schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none
+            )
+        }
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        return ExplorerPersistence(modelContainer: container)
+    }
+
+    func loadProfiles() throws -> (profiles: [ExplorerProfile], hasUnreadableRows: Bool) {
+        modelContext.autosaveEnabled = false
+        var profiles: [ExplorerProfile] = []
+        var hasUnreadableRows = false
+        for row in try modelContext.fetch(FetchDescriptor<LocalExplorer>()) {
+            rows[row.id] = row
+            guard let profile = try? JSONDecoder().decode(ExplorerProfile.self, from: row.payload),
+                  profile.id == row.id else {
+                hasUnreadableRows = true
+                continue
+            }
+            profiles.append(profile)
+        }
+        return (profiles, hasUnreadableRows)
+    }
+
+    func save(_ profile: ExplorerProfile) throws {
+        let payload = try JSONEncoder().encode(profile)
+        if let row = rows[profile.id] {
+            row.payload = payload
+        } else {
+            let row = LocalExplorer(id: profile.id, payload: payload)
+            modelContext.insert(row)
+            rows[profile.id] = row
+        }
+        try modelContext.save()
     }
 }
 
@@ -112,9 +159,14 @@ final class PlayerStore {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let makeCloud: (() -> any ExplorerCloudStore)?
     @ObservationIgnored private let currentCloudAccount: () -> NSObject?
-    @ObservationIgnored private let container: ModelContainer?
-    @ObservationIgnored private let context: ModelContext?
-    @ObservationIgnored private var rows: [UUID: LocalExplorer] = [:]
+    @ObservationIgnored private let inMemory: Bool
+    @ObservationIgnored private let storeURL: URL?
+    @ObservationIgnored private var persistence: ExplorerPersistence?
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingWrites = 0
+    @ObservationIgnored private var backgroundSave = UIBackgroundTaskIdentifier.invalid
+    @ObservationIgnored private var pendingDiscoveries: Set<String> = []
     @ObservationIgnored private var authorizedAccount: NSObject?
     @ObservationIgnored private var cloud: (any ExplorerCloudStore)?
     @ObservationIgnored private var notifications: PlayerNotifications?
@@ -124,6 +176,7 @@ final class PlayerStore {
 
     private(set) var profiles: [ExplorerProfile] = []
     private(set) var activeID: UUID?
+    private(set) var isLoading = true
     private(set) var syncEnabled = false
     private(set) var localSaveFailed = false
     private(set) var cloudStatus = CloudStatus.off
@@ -141,24 +194,30 @@ final class PlayerStore {
 
     init(
         inMemory: Bool = false,
+        storeURL: URL? = nil,
         defaults: UserDefaults = .standard,
         makeCloud: (() -> any ExplorerCloudStore)? = nil,
         currentCloudAccount: @escaping () -> NSObject? = { FileManager.default.ubiquityIdentityToken as? NSObject }
     ) {
         self.defaults = defaults
+        self.inMemory = inMemory
+        self.storeURL = storeURL
         self.makeCloud = makeCloud ?? (inMemory ? nil : { NSUbiquitousKeyValueStore.default })
         self.currentCloudAccount = currentCloudAccount
-        let schema = Schema([LocalExplorer.self])
-        let configuration = ModelConfiguration(
-            "OrbitaExplorers", schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none
-        )
-        container = try? ModelContainer(for: schema, configurations: [configuration])
-        context = container.map(ModelContext.init)
-        context?.autosaveEnabled = false
         activeID = defaults.string(forKey: Self.activeKey).flatMap(UUID.init(uuidString:))
         syncEnabled = self.makeCloud != nil && defaults.bool(forKey: Self.syncKey)
-        loadProfiles()
-        if syncEnabled { startCloudSync() }
+    }
+
+    func load() async {
+        guard isLoading else { return }
+        if let loadTask {
+            await loadTask.value
+            return
+        }
+        let task = Task { await loadProfiles() }
+        loadTask = task
+        await task.value
+        loadTask = nil
     }
 
     func select(_ id: UUID) {
@@ -168,6 +227,7 @@ final class PlayerStore {
     }
 
     func saveProfile(id: UUID?, name: String, avatar: String) {
+        guard !isLoading else { return }
         let existing = id.flatMap { id in profiles.first { $0.id == id } }
         var profile = existing ?? ExplorerProfile()
         profile.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24))
@@ -178,6 +238,7 @@ final class PlayerStore {
     }
 
     func setSyncEnabled(_ enabled: Bool) {
+        guard !isLoading else { return }
         guard enabled else {
             stopCloudSync(status: .off)
             return
@@ -198,6 +259,10 @@ final class PlayerStore {
 
     func discover(_ id: String) {
         guard Self.destinations.contains(id) else { return }
+        if isLoading {
+            pendingDiscoveries.insert(id)
+            return
+        }
         updateActive { $0.discoveries.insert(id) }
     }
 
@@ -256,6 +321,7 @@ final class PlayerStore {
     }
 
     private func updateActive(_ changes: (inout ExplorerProfile) -> Void) {
+        guard !isLoading else { return }
         let original = activeProfile ?? ExplorerProfile()
         var edited = original
         changes(&edited)
@@ -264,24 +330,24 @@ final class PlayerStore {
         if activeID != edited.id { select(edited.id) }
     }
 
-    private func loadProfiles() {
-        guard let context else {
-            localSaveFailed = true
-            return
-        }
+    private func loadProfiles() async {
         do {
-            for row in try context.fetch(FetchDescriptor<LocalExplorer>()) {
-                rows[row.id] = row
-                guard let profile = try? JSONDecoder().decode(ExplorerProfile.self, from: row.payload),
-                      profile.id == row.id else {
-                    localSaveFailed = true
-                    continue
-                }
-                profiles.append(profile)
-            }
+            let store = try await Task.detached(priority: .userInitiated) { [inMemory, storeURL] in
+                try ExplorerPersistence.open(inMemory: inMemory, storeURL: storeURL)
+            }.value
+            let loaded = try await store.loadProfiles()
+            persistence = store
+            profiles = loaded.profiles
+            localSaveFailed = loaded.hasUnreadableRows
             sortProfiles()
         } catch {
             localSaveFailed = true
+        }
+        if syncEnabled { startCloudSync() }
+        isLoading = false
+        if !pendingDiscoveries.isEmpty {
+            updateActive { $0.discoveries.formUnion(pendingDiscoveries) }
+            pendingDiscoveries.removeAll()
         }
     }
 
@@ -296,25 +362,43 @@ final class PlayerStore {
             profiles.append(profile)
             sortProfiles()
         }
-        do {
-            let payload = try JSONEncoder().encode(profile)
-            if let context {
-                if let row = rows[profile.id] {
-                    row.payload = payload
-                } else {
-                    let row = LocalExplorer(id: profile.id, payload: payload)
-                    context.insert(row)
-                    rows[profile.id] = row
+        if let persistence {
+            // Chain submissions so a newer snapshot cannot reach the context first.
+            let previousSave = saveTask
+            pendingWrites += 1
+            saveTask = Task { [weak self] in
+                await previousSave?.value
+                do {
+                    try await persistence.save(profile)
+                    self?.localSaveFailed = false
+                } catch {
+                    self?.localSaveFailed = true
                 }
-                try context.save()
-                localSaveFailed = false
+                guard let self else { return }
+                pendingWrites -= 1
+                if pendingWrites == 0 { finishBackgroundSave() }
             }
-        } catch {
-            localSaveFailed = true
         }
         if publish, cloudStatus == .active, let cloud, isCloudAccountAuthorized() {
             syncProfile(profile, to: cloud)
         }
+    }
+
+    func waitForPendingSaves() async {
+        await saveTask?.value
+    }
+
+    func protectPendingSaves() {
+        guard pendingWrites > 0, backgroundSave == .invalid else { return }
+        backgroundSave = UIApplication.shared.beginBackgroundTask(withName: "Save explorer progress") { [weak self] in
+            self?.finishBackgroundSave()
+        }
+    }
+
+    private func finishBackgroundSave() {
+        guard backgroundSave != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundSave)
+        backgroundSave = .invalid
     }
 
     private func startCloudSync() {

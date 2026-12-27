@@ -19,6 +19,6 @@ The native app started from web revision `d6da114`. See [the build and testing g
 
 ## Verification handoff
 
-The web regression suite covers Node, a production build and Chromium and WebKit with iPad browser profiles. The package checks exercise five astronomy tests and eight station tests. The app scheme runs eight unit tests and six UI flows per simulator. Follow [Verification](native.md#verification) to repeat the checks.
+The web regression suite covers Node, a production build and Chromium and WebKit with iPad browser profiles. The package checks exercise five astronomy tests and eight station tests. The app scheme runs ten unit tests and seven UI flows per simulator. Follow [Verification](native.md#verification) to repeat the checks.
 
 Before distributing a signed build, verify [the hardware checklist](native.md#verification) on a physical iPad and iPhone. The simulator cannot establish camera placement quality, compass accuracy, haptics, two-device cloud synchronization or system delivery schedules. The repository contains no team credentials or provisioning profiles.

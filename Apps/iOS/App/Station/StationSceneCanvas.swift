@@ -57,7 +57,7 @@ final class StationViewport: UIView, UIGestureRecognizerDelegate {
         clipsToBounds = true
         backgroundColor = SolarArt.color(0x050817)
         renderer.environment.background = .color(SolarArt.color(0x050817))
-        renderer.renderOptions = [.disableCameraGrain, .disableMotionBlur, .disableDepthOfField]
+        renderer.renderOptions.formUnion([.disableCameraGrain, .disableMotionBlur, .disableDepthOfField])
         renderer.isUserInteractionEnabled = false
         addSubview(renderer)
         camera.camera = .init(near: 0.06, far: 240, fieldOfViewInDegrees: 30, fieldOfViewOrientation: .vertical)
@@ -303,7 +303,7 @@ private enum StationGlobe {
     static func make() -> ModelEntity {
         let mesh = sphere()
         let body = ModelEntity(mesh: mesh, materials: [material(texture: nil)])
-        if let url = SolarArt.asset("earth_daymap", extension: "jpg", subdirectory: "maps") {
+        if let url = SolarArt.mapURL("earth_daymap") {
             Task { @MainActor [weak body] in
                 guard let texture = try? await TextureResource(contentsOf: url) else { return }
                 body?.model?.materials = [material(texture: texture)]
@@ -332,7 +332,7 @@ private enum StationGlobe {
     }
 
     private static func material(texture: TextureResource?) -> PhysicallyBasedMaterial {
-        var material = PhysicallyBasedMaterial()
+        var material = SolarArt.surfaceTemplate
         material.baseColor = .init(tint: texture == nil ? SolarArt.color(0x406dca) : .white,
                                    texture: texture.map { .init($0) })
         material.emissiveColor = .init(color: SolarArt.color(0xb9c6ed), texture: texture.map { .init($0) })

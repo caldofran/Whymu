@@ -27,8 +27,6 @@ targets:
     platform: iOS
     sources:
       - path: App
-      - path: ../../public/maps
-        type: folder
       - path: ../../public/sky.webp
       - path: ../../public/licenses.txt
       - path: ../../src/cities.json
@@ -39,6 +37,29 @@ targets:
         buildPhase: resources
       - path: ../../Packages/SpaceStationKit/LICENSE-SGP4
         buildPhase: resources
+    preBuildScripts:
+      - name: Prepare planet maps
+        inputFiles:
+          - "$(SRCROOT)/../../public/maps"
+        outputFiles:
+          - "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/maps"
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          # Simulator JPEG decoding repeatedly requests unsupported RGBA pixel buffers.
+          # Convert only modified maps and keep device builds on the original JPEGs.
+          mkdir -p "$SCRIPT_OUTPUT_FILE_0"
+          for source in "$SCRIPT_INPUT_FILE_0"/*.jpg; do
+            name="$(basename "$source" .jpg)"
+            target="$SCRIPT_OUTPUT_FILE_0/$name"
+            if [ "$PLATFORM_NAME" = iphonesimulator ]; then
+              if [ ! -s "$target.png" ] || [ "$source" -nt "$target.png" ]; then
+                /usr/bin/sips -s format png "$source" --out "$target.png" >/dev/null
+              fi
+            else
+              /usr/bin/ditto "$source" "$target.jpg"
+            fi
+          done
     dependencies:
       - package: AstronomyKit
       - package: SpaceStationKit

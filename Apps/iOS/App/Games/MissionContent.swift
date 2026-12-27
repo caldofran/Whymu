@@ -17,11 +17,11 @@ enum Adventure: String, CaseIterable, Identifiable {
 
     var glyph: String {
         switch self {
-        case .classic: "rocket.fill"
+        case .classic: "paperplane.fill"
         case .planets: "globe.americas.fill"
         case .moons: "moon.stars.fill"
         case .detective: "magnifyingglass"
-        case .ISS: "satellite.fill"
+        case .ISS: "antenna.radiowaves.left.and.right"
         }
     }
 
@@ -100,7 +100,7 @@ enum FieldQuest: String, CaseIterable, Identifiable {
         case .sizes: "chart.bar.xaxis"
         case .texture: "viewfinder"
         case .eclipses: "moonphase.new.moon"
-        case .station: "satellite.fill"
+        case .station: Adventure.ISS.glyph
         case .jupiter: "sparkle.magnifyingglass"
         }
     }

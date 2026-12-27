@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 
 enum OrbitStyle {
@@ -43,11 +44,8 @@ struct OrbIcon: View {
     let id: String
     var size: CGFloat = 52
     var body: some View {
-        let map = id == "Earth" ? "earth_daymap" : (id == "Venus" ? "venus_atmosphere" : id.lowercased())
         Group {
-            if let path = Bundle.main.path(forResource: map, ofType: "jpg", inDirectory: "maps"),
-                let image = Self.thumbnail(path)
-            {
+            if let image = PlanetThumbnails.image(for: id) {
                 Image(uiImage: image).resizable().scaledToFill().frame(width: size, height: size)
                     .overlay(
                         RadialGradient(
@@ -63,13 +61,30 @@ struct OrbIcon: View {
             }
         }.frame(width: size, height: size).accessibilityHidden(true)
     }
+}
 
-    private static let cache = NSCache<NSString, UIImage>()
-    private static func thumbnail(_ path: String) -> UIImage? {
-        if let image = cache.object(forKey: path as NSString) { return image }
-        guard let image = UIImage(contentsOfFile: path)?.preparingThumbnail(of: CGSize(width: 300, height: 150))
-        else { return nil }
-        cache.setObject(image, forKey: path as NSString)
+@MainActor
+enum PlanetThumbnails {
+    private static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 8 * 1024 * 1024
+        return cache
+    }()
+
+    static func image(for id: String) -> UIImage? {
+        let key = id as NSString
+        if let image = cache.object(forKey: key) { return image }
+        guard let map = WorldStyle.all.first(where: { $0.id == id })?.map,
+              let url = SolarArt.mapURL(map),
+              let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceShouldCacheImmediately: true,
+                  kCGImageSourceThumbnailMaxPixelSize: 512,
+              ] as CFDictionary) else { return nil }
+        let image = UIImage(cgImage: thumbnail)
+        cache.setObject(image, forKey: key, cost: thumbnail.bytesPerRow * thumbnail.height)
         return image
     }
 }

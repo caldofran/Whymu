@@ -82,14 +82,14 @@ final class SolarWorld {
             glow = Self.makeGlow(style: style, quad: quad)
             if let glow { entity.addChild(glow) }
         }
-        if style.id == "Earth", let material = Self.cloudMaterial() {
+        if style.id == "Earth", let material = Self.cloudMaterial {
             let cloudShell = ModelEntity(mesh: sphere, materials: [material])
             cloudShell.scale = .init(repeating: 1.009)
             clouds = cloudShell
             rotor.addChild(cloudShell)
         }
 
-        if let url = SolarArt.asset(style.map, extension: "jpg", subdirectory: "maps") {
+        if let url = SolarArt.mapURL(style.map) {
             Task { @MainActor [weak self] in
                 let texture = try? await TextureResource(contentsOf: url)
                 self?.applyTexture(texture)
@@ -110,12 +110,12 @@ final class SolarWorld {
 
     private func applyTexture(_ texture: TextureResource?) {
         if style.id == "Sun" {
-            var material = UnlitMaterial(applyPostProcessToneMap: false)
+            var material = SolarArt.unlitTemplate
             material.color = .init(tint: texture == nil ? SolarArt.color(style.tint) : .white,
                                    texture: texture.map { .init($0) })
             surface.model?.materials = [material]
         } else {
-            var material = PhysicallyBasedMaterial()
+            var material = SolarArt.surfaceTemplate
             material.baseColor = .init(tint: SolarArt.color(style.tint), texture: texture.map { .init($0) })
             material.roughness = .init(floatLiteral: style.id == "Earth" ? 0.72 : 0.91)
             material.specular = .init(floatLiteral: 0.18)
@@ -157,8 +157,8 @@ final class SolarWorld {
         return glow
     }
 
-    private static func cloudMaterial() -> PhysicallyBasedMaterial? {
-        guard let url = SolarArt.asset("earth_clouds", extension: "jpg", subdirectory: "maps"),
+    private static let cloudMaterial: PhysicallyBasedMaterial? = {
+        guard let url = SolarArt.mapURL("earth_clouds"),
               let image = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
         let width = 1024
         let height = 512
@@ -174,12 +174,12 @@ final class SolarWorld {
             let alpha = Float(pixels[y * width + x]) / 255
             return (0.96, 0.98, 1, pow(alpha, 1.45) * 0.83)
         }) else { return nil }
-        var material = PhysicallyBasedMaterial()
+        var material = SolarArt.surfaceTemplate
         material.baseColor = .init(tint: .white, texture: .init(texture))
         material.roughness = .init(floatLiteral: 1)
         material.blending = .transparent(opacity: .init(floatLiteral: 1))
         return material
-    }
+    }()
 
     private static func makeRings() -> ModelEntity {
         let inner: Float = 1.10
@@ -221,7 +221,7 @@ final class SolarWorld {
             let density = min(1, dust + c + b + a * (1 - divisions) + f)
             return (light, light * 0.88, light * 0.72, density * (0.91 + bands * 0.32))
         }
-        var material = PhysicallyBasedMaterial()
+        var material = SolarArt.surfaceTemplate
         material.faceCulling = .none
         material.baseColor = .init(tint: .white, texture: rings.map { .init($0) })
         material.emissiveColor = .init(color: SolarArt.color(0xffe3c2), texture: rings.map { .init($0) })
@@ -234,6 +234,20 @@ final class SolarWorld {
 
 @MainActor
 enum SolarArt {
+    // Both materials are value types. Copy a template instead of looking up RealityKit
+    // resources for every orbit segment, planet and station component.
+    static let surfaceTemplate = PhysicallyBasedMaterial()
+    static let unlitTemplate = UnlitMaterial(applyPostProcessToneMap: false)
+
+    static func mapURL(_ name: String) -> URL? {
+        #if targetEnvironment(simulator)
+        let ext = "png"
+        #else
+        let ext = "jpg"
+        #endif
+        return Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "maps")
+    }
+
     static func asset(_ name: String, extension ext: String, subdirectory: String? = nil) -> URL? {
         Bundle.main.url(forResource: name, withExtension: ext, subdirectory: subdirectory)
             ?? Bundle.main.url(forResource: name, withExtension: ext)
@@ -277,7 +291,7 @@ enum SolarArt {
     }
 
     static func unlit(_ color: UIColor, opacity: Float = 1, transparent: Bool = false) -> UnlitMaterial {
-        var material = UnlitMaterial(applyPostProcessToneMap: false)
+        var material = SolarArt.unlitTemplate
         material.color = .init(tint: color)
         material.faceCulling = .none
         if transparent || opacity < 1 {
