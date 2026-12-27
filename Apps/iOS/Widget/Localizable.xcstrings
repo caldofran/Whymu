@@ -1,74 +1,77 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "Where is the ISS?": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where is the ISS?"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Estimated position" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated position"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Dónde está la ISS?"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posición estimada"
           }
         }
       }
     },
-    "See the estimated position at the displayed time. Tap to follow its orbit.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See the estimated position at the displayed time. Tap to follow its orbit."
+    "ISS" : {
+
+    },
+    "See the estimated position at the displayed time. Tap to follow its orbit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the estimated position at the displayed time. Tap to follow its orbit."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consulta la posición estimada a la hora indicada. Toca para seguir la órbita."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta la posición estimada a la hora indicada. Toca para seguir la órbita."
           }
         }
       }
     },
-    "Estimated position": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estimated position"
+    "Waiting for fresh orbital data" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for fresh orbital data"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Posición estimada"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando datos orbitales recientes"
           }
         }
       }
     },
-    "Waiting for fresh orbital data": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for fresh orbital data"
+    "Where is the ISS?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where is the ISS?"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esperando datos orbitales recientes"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dónde está la ISS?"
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }
