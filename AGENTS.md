@@ -5,11 +5,12 @@
 ## Before editing
 
 1. Run `git status -sb` and review any local changes. Edit the source files. Vite regenerates `dist/` on each build.
-2. Follow the [README](README.md#getting-started) to install the project, start the app or test on a physical iPad. The app uses TypeScript, Vite and Three.js and runs in the browser without a backend or API keys.
+2. Follow the [README](README.md#getting-started) for the TypeScript, Vite and Three.js web app. Follow the [native guide](docs/native.md) for SwiftUI, RealityKit, SwiftData, system integrations and device testing. Neither client requires a backend or API keys.
 3. Read the section of the technical guide that covers your change.
 
 | If you are changing… | Read |
 | --- | --- |
+| iOS or iPadOS, packages, the widget or shared resources | [Native app](docs/native.md) |
 | Navigation, the clock, gestures, language or accessibility | [Interface and state](docs/technical-guide.md#interface-and-state) |
 | Questions, hints, medals or adventures | [Missions](docs/technical-guide.md#missions) |
 | Fact cards, celestial bodies, orbits, textures or the camera | [Celestial bodies and the 3D scene](docs/technical-guide.md#celestial-bodies-and-the-3d-scene) |
@@ -20,6 +21,7 @@
 ## While working
 
 - Use short sentences and concrete examples. Keep text, controls and accessible labels equivalent in Spanish and English. Use stable IDs for application logic.
+- Edit educational data in the web sources, then run `npm run native:catalog` and commit the shared output. Regenerate the Xcode project with `npm run native:prepare` when adding files. Run the [native checks](docs/native.md#verification) for Apple or shared changes.
 - Distinguish calculated positions from visual scales and demonstrations. Cite sources for new scientific facts, dates and third-party assets.
 - When splitting work across agents, agree on IDs, types and file ownership first. Arrange an independent review and test the integrated result. Assign `src/main.ts` to one contributor at a time because many features share it.
 

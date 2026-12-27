@@ -1,0 +1,107 @@
+name: Orbita
+options:
+  bundleIdPrefix: org.caldofran
+  deploymentTarget:
+    iOS: '18.0'
+  developmentLanguage: en
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    TARGETED_DEVICE_FAMILY: '1,2'
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    GENERATE_INFOPLIST_FILE: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita
+packages:
+  AstronomyKit:
+    path: ../../Packages/AstronomyKit
+  SpaceStationKit:
+    path: ../../Packages/SpaceStationKit
+targets:
+  Orbita:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: ../../public/maps
+        type: folder
+      - path: ../../public/sky.webp
+      - path: ../../public/licenses.txt
+      - path: ../../src/cities.json
+      - path: ../../Shared/Content/catalog.json
+      - path: ../../Shared/Diagrams
+        type: folder
+      - path: ../../Packages/AstronomyKit/LICENSE-AstronomyEngine
+        buildPhase: resources
+      - path: ../../Packages/SpaceStationKit/LICENSE-SGP4
+        buildPhase: resources
+    dependencies:
+      - package: AstronomyKit
+      - package: SpaceStationKit
+      - target: StationWidget
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: org.caldofran.Orbita
+            CFBundleURLSchemes: [orbita]
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: Orbita.entitlements
+        INFOPLIST_KEY_CFBundleDisplayName: Órbita
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
+        INFOPLIST_KEY_NSCameraUsageDescription: Place the solar system on your table in augmented reality.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Find planets above the horizon from your location. Your coordinates stay on this device.
+        INFOPLIST_KEY_NSMotionUsageDescription: Point the sky map in the same direction as your device.
+  StationWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: ../../public/maps/earth_daymap.jpg
+    dependencies:
+      - package: SpaceStationKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita.StationWidget
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Generated/Widget.plist
+      properties:
+        CFBundleDisplayName: Órbita ISS
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  OrbitaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita.tests
+    dependencies:
+      - target: Orbita
+  OrbitaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita.uitests
+        TEST_TARGET_NAME: Orbita
+    dependencies:
+      - target: Orbita
+schemes:
+  Orbita:
+    build:
+      targets:
+        Orbita: all
+    test:
+      targets: [OrbitaTests, OrbitaUITests]

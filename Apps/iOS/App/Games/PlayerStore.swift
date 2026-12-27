@@ -1,0 +1,448 @@
+import Foundation
+import Observation
+import SwiftData
+import UIKit
+
+@Model
+final class LocalExplorer {
+    @Attribute(.unique) var id: UUID
+    var payload: Data
+
+    init(id: UUID, payload: Data) {
+        self.id = id
+        self.payload = payload
+    }
+}
+
+struct QuizRun: Codable, Equatable {
+    var round = 0
+    var correct: Set<String> = []
+    var reviewed: Set<String> = []
+    var misses: [String: Set<String>] = [:]
+
+    func merged(with other: Self) -> Self {
+        guard round == other.round else { return round > other.round ? self : other }
+        var result = self
+        result.correct.formUnion(other.correct)
+        result.reviewed.formUnion(other.reviewed)
+        for (question, options) in other.misses {
+            result.misses[question, default: []].formUnion(options)
+        }
+        return result
+    }
+}
+
+struct ExplorerProfile: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var created = Date()
+    var name = ""
+    var avatar = "🧑‍🚀"
+    var identityEdited = Date.distantPast
+    var discoveries: Set<String> = []
+    var events: Set<String> = []
+    var stars: Set<String> = []
+    var medals: Set<String> = []
+    var quizzes: [String: QuizRun] = [:]
+
+    var level: Int { 1 + (discoveries.count + stars.count) / 5 }
+    var levelSteps: Int { (discoveries.count + stars.count) % 5 }
+
+    func displayName(english: Bool) -> String {
+        name.isEmpty ? (english ? "Explorer" : "Explorador") : name
+    }
+
+    func merged(with other: Self) -> Self {
+        var result = self
+        if other.identityEdited > identityEdited
+            || (other.identityEdited == identityEdited && [other.name, other.avatar].lexicographicallyPrecedes([name, avatar])) {
+            result.name = other.name
+            result.avatar = other.avatar
+            result.identityEdited = other.identityEdited
+        }
+        result.created = min(created, other.created)
+        result.discoveries.formUnion(other.discoveries)
+        result.events.formUnion(other.events)
+        result.stars.formUnion(other.stars)
+        result.medals.formUnion(other.medals)
+        for (pack, run) in other.quizzes {
+            result.quizzes[pack] = result.quizzes[pack, default: QuizRun()].merged(with: run)
+        }
+        return result
+    }
+}
+
+private final class PlayerNotifications {
+    private var tokens: [NSObjectProtocol] = []
+
+    init(tokens: [NSObjectProtocol]) {
+        self.tokens = tokens
+    }
+
+    deinit {
+        for token in tokens { NotificationCenter.default.removeObserver(token) }
+    }
+}
+
+@MainActor
+protocol ExplorerCloudStore: AnyObject {
+    var dictionaryRepresentation: [String: Any] { get }
+    func synchronize() -> Bool
+    func data(forKey key: String) -> Data?
+    func set(_ value: Any?, forKey key: String)
+}
+
+extension NSUbiquitousKeyValueStore: ExplorerCloudStore {}
+
+@Observable
+@MainActor
+final class PlayerStore {
+    enum CloudStatus {
+        case off, active, unavailable, pending, quotaReached, accountChanged
+    }
+
+    private static let profilePrefix = "orbita.explorer.v1."
+    private static let activeKey = "orbita.activeExplorer"
+    private static let syncKey = "orbita.explorerCloudSync"
+    private static let syncAccountKey = "orbita.explorerCloudAccount"
+    private static let destinations: Set<String> = [
+        "Sun", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune",
+        "Pluto", "Moon", "Io", "Europa", "Ganymede", "Callisto", "Belt", "ISS",
+    ]
+
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let makeCloud: (() -> any ExplorerCloudStore)?
+    @ObservationIgnored private let currentCloudAccount: () -> NSObject?
+    @ObservationIgnored private let container: ModelContainer?
+    @ObservationIgnored private let context: ModelContext?
+    @ObservationIgnored private var rows: [UUID: LocalExplorer] = [:]
+    @ObservationIgnored private var authorizedAccount: NSObject?
+    @ObservationIgnored private var cloud: (any ExplorerCloudStore)?
+    @ObservationIgnored private var notifications: PlayerNotifications?
+    @ObservationIgnored private var syncRetry: Task<Void, Never>?
+    @ObservationIgnored private var cloudSession: UUID?
+    @ObservationIgnored private var pendingISSQuiz = false
+
+    private(set) var profiles: [ExplorerProfile] = []
+    private(set) var activeID: UUID?
+    private(set) var syncEnabled = false
+    private(set) var localSaveFailed = false
+    private(set) var cloudStatus = CloudStatus.off
+
+    var activeProfile: ExplorerProfile? {
+        profiles.first { $0.id == activeID } ?? profiles.first
+    }
+
+    var activeName: String {
+        let english = defaults.bool(forKey: "english")
+        return activeProfile?.displayName(english: english) ?? (english ? "Explorer" : "Explorador")
+    }
+
+    var avatar: String { activeProfile?.avatar ?? "🧑‍🚀" }
+
+    init(
+        inMemory: Bool = false,
+        defaults: UserDefaults = .standard,
+        makeCloud: (() -> any ExplorerCloudStore)? = nil,
+        currentCloudAccount: @escaping () -> NSObject? = { FileManager.default.ubiquityIdentityToken as? NSObject }
+    ) {
+        self.defaults = defaults
+        self.makeCloud = makeCloud ?? (inMemory ? nil : { NSUbiquitousKeyValueStore.default })
+        self.currentCloudAccount = currentCloudAccount
+        let schema = Schema([LocalExplorer.self])
+        let configuration = ModelConfiguration(
+            "OrbitaExplorers", schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none
+        )
+        container = try? ModelContainer(for: schema, configurations: [configuration])
+        context = container.map(ModelContext.init)
+        context?.autosaveEnabled = false
+        activeID = defaults.string(forKey: Self.activeKey).flatMap(UUID.init(uuidString:))
+        syncEnabled = self.makeCloud != nil && defaults.bool(forKey: Self.syncKey)
+        loadProfiles()
+        if syncEnabled { startCloudSync() }
+    }
+
+    func select(_ id: UUID) {
+        guard profiles.contains(where: { $0.id == id }) else { return }
+        activeID = id
+        defaults.set(id.uuidString, forKey: Self.activeKey)
+    }
+
+    func saveProfile(id: UUID?, name: String, avatar: String) {
+        let existing = id.flatMap { id in profiles.first { $0.id == id } }
+        var profile = existing ?? ExplorerProfile()
+        profile.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24))
+        profile.avatar = avatar
+        profile.identityEdited = Date()
+        save(profile)
+        select(profile.id)
+    }
+
+    func setSyncEnabled(_ enabled: Bool) {
+        guard enabled else {
+            stopCloudSync(status: .off)
+            return
+        }
+        guard !syncEnabled else { return }
+        guard makeCloud != nil, let account = currentCloudAccount(), account is NSSecureCoding,
+              let archived = try? NSKeyedArchiver.archivedData(withRootObject: account, requiringSecureCoding: true)
+        else {
+            cloudStatus = .unavailable
+            return
+        }
+        authorizedAccount = account
+        defaults.set(archived, forKey: Self.syncAccountKey)
+        defaults.set(true, forKey: Self.syncKey)
+        syncEnabled = true
+        startCloudSync()
+    }
+
+    func discover(_ id: String) {
+        guard Self.destinations.contains(id) else { return }
+        updateActive { $0.discoveries.insert(id) }
+    }
+
+    func visitEvent(_ kind: String) {
+        guard ["solar", "lunar", "conjunction", "transit"].contains(kind) else { return }
+        updateActive { $0.events.insert(kind) }
+    }
+
+    func openISSQuiz() { pendingISSQuiz = true }
+
+    func takeISSQuizRequest() -> Bool {
+        defer { pendingISSQuiz = false }
+        return pendingISSQuiz
+    }
+
+    func quiz(_ pack: String) -> QuizRun {
+        activeProfile?.quizzes[pack] ?? QuizRun()
+    }
+
+    func answer(pack: String, question: String, choice: String, correct: Bool) {
+        updateActive { profile in
+            var run = profile.quizzes[pack, default: QuizRun()]
+            guard !run.correct.contains(question) else { return }
+            if correct {
+                run.correct.insert(question)
+                profile.stars.insert(question)
+            } else {
+                run.misses[question, default: []].insert(choice)
+            }
+            profile.quizzes[pack] = run
+        }
+    }
+
+    func review(pack: String, question: String, allQuestions: Set<String>) {
+        updateActive { profile in
+            var run = profile.quizzes[pack, default: QuizRun()]
+            guard run.correct.contains(question) else { return }
+            run.reviewed.insert(question)
+            run.misses.removeValue(forKey: question)
+            if allQuestions.isSubset(of: run.reviewed) { profile.medals.insert(pack) }
+            profile.quizzes[pack] = run
+        }
+    }
+
+    func replay(_ pack: String) {
+        updateActive { profile in
+            profile.quizzes[pack] = QuizRun(round: profile.quizzes[pack, default: QuizRun()].round + 1)
+        }
+    }
+
+    func earnQuest(_ quest: String, allQuests: Set<String>) {
+        updateActive { profile in
+            profile.stars.insert(quest)
+            if allQuests.isSubset(of: profile.stars) { profile.medals.insert("field") }
+        }
+    }
+
+    private func updateActive(_ changes: (inout ExplorerProfile) -> Void) {
+        let original = activeProfile ?? ExplorerProfile()
+        var edited = original
+        changes(&edited)
+        guard edited != original else { return }
+        save(edited)
+        if activeID != edited.id { select(edited.id) }
+    }
+
+    private func loadProfiles() {
+        guard let context else {
+            localSaveFailed = true
+            return
+        }
+        do {
+            for row in try context.fetch(FetchDescriptor<LocalExplorer>()) {
+                rows[row.id] = row
+                guard let profile = try? JSONDecoder().decode(ExplorerProfile.self, from: row.payload),
+                      profile.id == row.id else {
+                    localSaveFailed = true
+                    continue
+                }
+                profiles.append(profile)
+            }
+            sortProfiles()
+        } catch {
+            localSaveFailed = true
+        }
+    }
+
+    private func sortProfiles() {
+        profiles.sort { ($0.created, $0.id.uuidString) < ($1.created, $1.id.uuidString) }
+    }
+
+    private func save(_ profile: ExplorerProfile, publish: Bool = true) {
+        if let index = profiles.firstIndex(where: { $0.id == profile.id }) {
+            profiles[index] = profile
+        } else {
+            profiles.append(profile)
+            sortProfiles()
+        }
+        do {
+            let payload = try JSONEncoder().encode(profile)
+            if let context {
+                if let row = rows[profile.id] {
+                    row.payload = payload
+                } else {
+                    let row = LocalExplorer(id: profile.id, payload: payload)
+                    context.insert(row)
+                    rows[profile.id] = row
+                }
+                try context.save()
+                localSaveFailed = false
+            }
+        } catch {
+            localSaveFailed = true
+        }
+        if publish, cloudStatus == .active, let cloud, isCloudAccountAuthorized() {
+            syncProfile(profile, to: cloud)
+        }
+    }
+
+    private func startCloudSync() {
+        let session = UUID()
+        cloudSession = session
+        let center = NotificationCenter.default
+        let refresh: @Sendable (Notification) -> Void = { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.cloudSession == session else { return }
+                self.syncProfiles()
+            }
+        }
+        notifications = PlayerNotifications(tokens: [
+            center.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil, queue: nil) {
+                [weak self] notification in
+                let reason = notification.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int
+                let sender = (notification.object as AnyObject?).map(ObjectIdentifier.init)
+                Task { @MainActor [weak self] in
+                    guard let self, self.cloudSession == session, let cloud = self.cloud,
+                          sender == ObjectIdentifier(cloud) else { return }
+                    self.cloudChanged(reason)
+                }
+            },
+            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil, using: refresh),
+            center.addObserver(forName: .NSUbiquityIdentityDidChange, object: nil, queue: nil, using: refresh),
+        ])
+        syncProfiles()
+    }
+
+    private func stopCloudSync(status: CloudStatus) {
+        syncEnabled = false
+        cloudStatus = status
+        defaults.removeObject(forKey: Self.syncKey)
+        defaults.removeObject(forKey: Self.syncAccountKey)
+        authorizedAccount = nil
+        cloudSession = nil
+        notifications = nil
+        cloud = nil
+        syncRetry?.cancel()
+        syncRetry = nil
+    }
+
+    private func isCloudAccountAuthorized() -> Bool {
+        guard let account = currentCloudAccount() else {
+            cloudStatus = .unavailable
+            return false
+        }
+        // Consent is tied to the account that was present when sync was enabled.
+        if authorizedAccount == nil, let archived = defaults.data(forKey: Self.syncAccountKey) {
+            authorizedAccount = try? NSKeyedUnarchiver.unarchivedObject(
+                ofClasses: [type(of: account), account.classForCoder], from: archived
+            ) as? NSObject
+        }
+        guard let authorizedAccount, account.isEqual(authorizedAccount) else {
+            stopCloudSync(status: .accountChanged)
+            return false
+        }
+        return true
+    }
+
+    private func cloudChanged(_ reason: Int?) {
+        if reason == NSUbiquitousKeyValueStoreAccountChange {
+            stopCloudSync(status: .accountChanged)
+            return
+        }
+        guard let cloud, isCloudAccountAuthorized() else { return }
+        switch reason {
+        case NSUbiquitousKeyValueStoreQuotaViolationChange:
+            syncRetry?.cancel()
+            syncRetry = nil
+            cloudStatus = .quotaReached
+        case NSUbiquitousKeyValueStoreInitialSyncChange:
+            cloudStatus = .pending
+            syncRetry?.cancel()
+            // iCloud rejected writes while downloading its first snapshot.
+            // Retry the local profiles after giving the download time to finish.
+            syncRetry = Task { @MainActor [weak self] in
+                do {
+                    try await Task.sleep(for: .seconds(10))
+                } catch {
+                    return
+                }
+                guard let self, !Task.isCancelled else { return }
+                self.syncRetry = nil
+                self.syncProfiles()
+            }
+        case NSUbiquitousKeyValueStoreServerChange:
+            if cloudStatus == .active { mergeCloudProfiles(from: cloud) }
+        default:
+            break
+        }
+    }
+
+    private func syncProfiles() {
+        guard syncEnabled, isCloudAccountAuthorized(), syncRetry == nil, cloudStatus != .quotaReached,
+              let cloud = cloud ?? makeCloud?() else { return }
+        self.cloud = cloud
+        guard cloud.synchronize() else {
+            cloudStatus = .unavailable
+            return
+        }
+        cloudStatus = .active
+        mergeCloudProfiles(from: cloud)
+        for profile in profiles { syncProfile(profile, to: cloud) }
+    }
+
+    private func mergeCloudProfiles(from cloud: any ExplorerCloudStore) {
+        for (key, value) in cloud.dictionaryRepresentation where key.hasPrefix(Self.profilePrefix) {
+            guard let data = value as? Data,
+                  let remote = try? JSONDecoder().decode(ExplorerProfile.self, from: data),
+                  key == Self.profilePrefix + remote.id.uuidString else { continue }
+            let local = profiles.first { $0.id == remote.id }
+            let merged = local?.merged(with: remote) ?? remote
+            if merged != local { save(merged, publish: false) }
+            if merged != remote, let payload = try? JSONEncoder().encode(merged) {
+                cloud.set(payload, forKey: key)
+            }
+        }
+    }
+
+    private func syncProfile(_ profile: ExplorerProfile, to cloud: any ExplorerCloudStore) {
+        let key = Self.profilePrefix + profile.id.uuidString
+        let decoded = cloud.data(forKey: key).flatMap { try? JSONDecoder().decode(ExplorerProfile.self, from: $0) }
+        let remote = decoded?.id == profile.id ? decoded : nil
+        let merged = remote.map { profile.merged(with: $0) } ?? profile
+        if merged != profile { save(merged, publish: false) }
+        if merged != remote, let payload = try? JSONEncoder().encode(merged) {
+            cloud.set(payload, forKey: key)
+        }
+    }
+}

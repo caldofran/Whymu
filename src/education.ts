@@ -1,5 +1,5 @@
-import { events } from './astro'
-import { englishInfo, englishMissions, info, missions } from './content'
+import { events } from './astro.ts'
+import { englishInfo, englishMissions, info, missions } from './content.ts'
 import type { Language } from './language'
 
 type EventText = Pick<(typeof events)[number], 'name' | 'description'>

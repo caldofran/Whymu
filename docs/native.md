@@ -1,0 +1,67 @@
+# Órbita for iPhone and iPad
+
+The SwiftUI app runs on iOS and iPadOS 18 or later. It renders a native RealityKit scene, calculates positions locally and bundles the educational content. Once installed, it can run with your computer turned off. Network access is useful for recent ISS elements and optional iCloud sync.
+
+## Build the native app
+
+Use a Mac with Xcode, an iOS simulator runtime, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and the [web project's Node tools](../README.md#getting-started). From the repository root, run the following commands.
+
+```sh
+npm ci
+npm run native:prepare
+open Apps/iOS/Orbita.xcodeproj
+```
+
+In Xcode, select the **Orbita** scheme, pick an iPad or iPhone simulator and press **Run**. The project embeds the **StationWidget** extension. XcodeGen recreates the project from [project.yml](../Apps/iOS/project.yml), so edit the specification for lasting changes. Run the prepare command again after adding or moving files.
+
+For a physical device, select your signing team for both the app and widget and use unique bundle identifiers. Keep the widget identifier under the app identifier, for example `com.example.Orbita.StationWidget` for `com.example.Orbita`. The app uses the iCloud key-value storage entitlement in [Orbita.entitlements](../Apps/iOS/Orbita.entitlements). If your signing profile lacks iCloud, clear the app target's Code Signing Entitlements setting for a local-only device build. Select your connected device and run the app. Simulator builds do not need a developer team.
+
+## First flight
+
+- Tap the astronaut to create separate explorers. Each explorer keeps their own discoveries, level, stars, medals, quiz attempts and replay progress in SwiftData. Use a nickname. Optional iCloud sync shares profile data across devices using the same Apple Account.
+- Tap **Objects** or a name in the scene. The speaker reads the fact card in the selected language. Tap the card title to collapse it. In Settings you can adjust orbit lines, names, proportional distances, sound and haptics.
+- Tap the date to travel through time, use the arrows to change direction or speed and tap **Now** to resume live time. In **Events**, the bell schedules a local reminder an hour before an upcoming eclipse maximum. It does not predict visibility from your city.
+- Open **Missions** for the [shared adventures](../README.md#play-together). The six additional exploration quests cover finding Saturn, ordering planets by size, identifying a surface, visiting eclipses, tracking the ISS and visiting Jupiter's moons. Return to the quest after exploring to collect the reward.
+- Open **ISS** to track the station, rotate its 3D model or explore its history. The [same validity rules as the web tracker](../README.md#track-the-international-space-station) distinguish estimates from demonstrations. Add the ISS widget from the system widget gallery. It displays the estimate for the time printed on the widget. Tap it to open the live tracker. WidgetKit schedules refreshes, and the widget keeps a separate local cache.
+- **Sky** starts with a manually adjustable view. Choose a city or enter coordinates, or allow location and motion access to orient the map. This mode uses the real sky at the current time. The Sun is excluded. Follow [NASA’s viewing safety guidance](https://science.nasa.gov/eclipses/safety/).
+- **AR** opens a 3D preview. On supported hardware, choose **Use camera**, scan a clear horizontal surface and place the model. Tap a planet, pinch to resize or twist with two fingers. The preview remains available when the camera is unavailable.
+
+## Extend the app
+
+| Area | Start here |
+| --- | --- |
+| App state, navigation, clock and details | [OrbitaApp.swift](../Apps/iOS/App/OrbitaApp.swift), [Clock.swift](../Apps/iOS/App/Clock.swift), [Details.swift](../Apps/iOS/App/Details.swift) |
+| Positions, rotation, orbits and sky coordinates | [AstronomyKit](../Packages/AstronomyKit/README.md) and [Scene](../Apps/iOS/App/Scene) |
+| ISS propagation, providers, model and ground track | [SpaceStationKit](../Packages/SpaceStationKit/README.md), [Station](../Apps/iOS/App/Station) and [Widget](../Apps/iOS/Widget) |
+| Profiles and quests | [Games](../Apps/iOS/App/Games) |
+| AR, location and motion | [Observing](../Apps/iOS/App/Observing) |
+| Eclipse reminders | [EventBrowser.swift](../Apps/iOS/App/EventBrowser.swift) |
+
+Use the [web content guide](technical-guide.md#missions) to author both languages. The [exporter](../scripts/export-catalog.mjs) reads the web catalog and generates the JSON decoded by [Catalog.swift](../Apps/iOS/App/Catalog.swift). It renders the same accessible event diagrams to PNG and keeps their descriptions. Existing rendered diagrams are included. Install `librsvg` for the `rsvg-convert` command if you change a diagram or add a new event. Run `npm run native:catalog` and commit the shared output. Keep the original textures in `public/maps`.
+
+The game keys use topic, answer and sorted option IDs. Keep this combination unique and stable across languages and releases. When introducing an adventure, update the native adventure list and its filters too. App controls use the in-app language preference. System permission prompts and the widget follow the system localization through String Catalogs.
+
+## Verification
+
+Run the [web checks](../README.md#tests) and these checks from the repository root. Replace the simulator name with one from `xcrun simctl list devices available` if needed.
+
+```sh
+npm run native:catalog -- --check
+swift test -c release --package-path Packages/AstronomyKit
+swift test -c release --package-path Packages/SpaceStationKit
+npm run native:prepare
+xcodebuild test -project Apps/iOS/Orbita.xcodeproj -scheme Orbita \
+  -destination 'platform=iOS Simulator,name=iPad Pro 11-inch (M5)' \
+  -parallel-testing-enabled NO
+```
+
+Repeat with an iPhone destination. Unit tests cover the clock, assets, profiles and mission progress. UI tests use an in-memory profile store. They exercise time travel, English fact cards, profiles, quizzes, sky and tabletop previews, events, station views and the widget URL. Inspect the screenshots in Xcode's test report to check the rendered scene behind the labels. Package tests compare astronomical calculations with reference data and exercise provider fallback using simulated responses.
+
+To check a device build without installing or signing it, run the following command.
+
+```sh
+xcodebuild build -project Apps/iOS/Orbita.xcodeproj -scheme Orbita \
+  -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
+```
+
+On physical devices, check tabletop placement and tracking, heading calibration, denied permissions, haptics, audio, notification delivery, widget updates and optional iCloud sync between two devices. Confirm smooth navigation and thermal behavior on the oldest device you plan to support.

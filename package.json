@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "native:catalog": "node --experimental-strip-types scripts/export-catalog.mjs",
+    "native:prepare": "npm run native:catalog && xcodegen generate --spec Apps/iOS/project.yml",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

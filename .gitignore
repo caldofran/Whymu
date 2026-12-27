@@ -7,3 +7,11 @@ playwright-report/
 .env.*
 !.env.example
 *.local
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+Apps/iOS/Orbita.xcodeproj/
+Apps/iOS/Generated/
+Apps/iOS/Local.xcconfig

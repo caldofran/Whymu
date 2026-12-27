@@ -1,5 +1,7 @@
 # Órbita technical guide
 
+This guide covers the web app. Use the [native guide](native.md) for iPhone, iPad and shared content exports.
+
 Follow the [README](../README.md#getting-started) to set up your environment. Use the [task index](../AGENTS.md#before-editing) to find the section for your change. File paths in this guide are relative to the repository root.
 
 ## Interface and state

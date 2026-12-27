@@ -4,7 +4,9 @@ Explore the solar system in 3D with your family. Travel through time, follow the
 
 The app includes its images and runs the calculations in your browser. The ISS tracker fetches public orbital data over the internet. You can explore without an account, API key or access to your device’s location.
 
-Contributors can start with the [agent instructions](AGENTS.md). The [technical guide](docs/technical-guide.md) explains how to add missions, celestial bodies and events, extend ISS tracking and test your changes.
+Choose the **web app** below or the [native iPhone and iPad app](docs/native.md). The native app adds local explorer profiles, six hands-on quests, spoken fact cards, a sky viewer, tabletop AR, eclipse reminders and an ISS widget. Both versions use the same bilingual questions, maps and events.
+
+Contributors can start with the [agent instructions](AGENTS.md). The [web technical guide](docs/technical-guide.md) and [native guide](docs/native.md) cover implementation and testing.
 
 ## Getting started
 
@@ -20,6 +22,8 @@ npm run dev
 Open the local address printed by Vite. The 3D view requires WebGL 2. On devices without WebGL 2, you can still read fact cards and play missions.
 
 ## Open on an iPad
+
+These steps open the web app in Safari. To install the native app instead, follow [Build the native app](docs/native.md#build-the-native-app).
 
 Connect your computer and iPad to the same trusted network. From the project folder on your computer, run the following command.
 
