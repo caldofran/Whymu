@@ -4,6 +4,8 @@ Un sistema solar en 3D para explorar en familia en **español e inglés**. El bo
 
 Las imágenes se sirven con la web y los cálculos se realizan en el navegador. El seguimiento de la ISS consulta datos orbitales públicos por Internet. No requiere cuentas, claves de API ni acceso a la ubicación del dispositivo.
 
+Para contribuir al proyecto, empieza por las [instrucciones para agentes](AGENTS.md). La [guía técnica](docs/guia-tecnica.md) explica cómo ampliar las misiones, los astros, los eventos y el seguimiento de la ISS, y cómo verificar los cambios.
+
 ## Instalar el proyecto
 
 Con Git, Node.js 22.17 o superior y npm instalados, ejecuta
