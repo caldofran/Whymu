@@ -24,7 +24,7 @@ Use a physical 10th-generation iPad for the pilot. Repeat the core visit in Span
 ## Technical boundaries
 
 - Preserve the existing app identity, profile IDs, saved progress, optional sync and `orbita://iss` routing. Test migration with a copy of representative data. Do not use real family records in fixtures.
-- Start with the [SwiftUI entry point](../../Apps/iOS/App/OrbitaApp.swift) and [profile store](../../Apps/iOS/App/Games/PlayerStore.swift). Keep the simulation clock and astronomy tools in Órbita. Share language, profiles and navigation. Load only the active 3D room.
+- Start with the [SwiftUI entry point](../../Apps/iOS/App/WhymuApp.swift) and [profile store](../../Apps/iOS/App/Games/PlayerStore.swift). Keep the simulation clock and astronomy tools in Órbita. Share language, profiles and navigation. Load only the active 3D room.
 - Keep the [shared content workflow](../native.md#extend-the-app) for bilingual educational material. Give discoveries stable room and activity IDs. Introduce shared modules when two rooms actually need them.
 - Use the existing [native checks](../native.md#verification) and [web checks](../../README.md#tests) for implementation work. Record browser profiles, simulator runs and physical hardware results separately. An iPad browser profile cannot verify RealityKit performance.
 

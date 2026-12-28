@@ -4,7 +4,7 @@
 
 A science museum where you can touch everything.
 
-Whymu is the planned evolution of the [native Órbita app](../native.md). Órbita works today. The museum entrance, Anatomy room and shared passport are planned. Follow the [roadmap](roadmap.md) for milestones and decisions.
+The [native Whymu app](../native.md) opens directly into Órbita, its solar system explorer. The museum entrance, Anatomy room and shared passport are planned. Follow the [roadmap](roadmap.md) for milestones and decisions.
 
 ## A visit to Whymu
 

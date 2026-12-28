@@ -1,25 +1,48 @@
-# Órbita
+# Whymu
 
-Explore the solar system in 3D with your family. Travel through time, follow the International Space Station and solve missions in **English and Spanish**. Tap **EN** or **ES** to switch languages without losing your view, date or current question. Your browser remembers the language when local storage is available.
+**The Museum of Why · El museo de los porqués**
 
-The app includes its images and runs the calculations in your browser. The ISS tracker fetches public orbital data over the internet. You can explore without an account, API key or access to your device’s location.
+Whymu is an interactive science museum for iPad where children can touch everything. Start with a question, change something in a 3D scene and show someone what you discovered. Families can explore in **English and Spanish**.
 
-Choose the **web app** below or the [native iPhone and iPad app](docs/native.md). The native app adds local explorer profiles, six hands-on quests, spoken fact cards, a sky viewer, tabletop AR, eclipse reminders and an ISS widget. Both versions use the same bilingual questions, maps and events.
+## Explore today
 
-Contributors can start with the [agent instructions](AGENTS.md). The [web technical guide](docs/technical-guide.md) and [native guide](docs/native.md) cover implementation and testing.
+Whymu opens directly into **Órbita**, the solar system room. Pick Earth, move time forward and watch the Moon. Pause, change your viewpoint and try to recreate an eclipse. You can also follow the International Space Station (ISS) and solve missions together.
 
-## Whymu
+| Experience | Where to start |
+| --- | --- |
+| [Whymu for iPad and iPhone](docs/native.md) | Build the native app with Xcode. Create local explorer profiles, listen to fact cards, try six hands-on quests, view the sky or place the solar system on a table in AR. The app also includes eclipse reminders and an ISS widget. |
+| [Órbita in the browser](#getting-started) | Run the web explorer locally. Tap **EN** or **ES** to switch languages without losing your view, date or current question. |
 
-[Whymu](docs/product/vision.md) is the plan for an interactive science museum on iPad. Órbita will be its first room. The [roadmap](docs/product/roadmap.md) starts with a museum prototype and a moving arm experiment for Anatomy. The [family beta requirements](docs/product/product-requirements.md) describe what to test before expanding the museum.
+Both versions share questions, maps and events. Core exploration works without an account, API key or location permission. The ISS tracker uses the internet for recent orbital data.
+
+## What comes next
+
+The museum entrance and **Anatomy** are planned. The first experiment will let a child bend a virtual elbow, pause it and switch between bones and muscles. We will test the movement on iPad before expanding the body model.
+
+- [Product vision](docs/product/vision.md) and [learning principles](docs/product/educational-principles.md)
+- [Roadmap](docs/product/roadmap.md), [family beta requirements](docs/product/product-requirements.md) and [GitHub milestones](https://github.com/caldofran/Whymu/milestones)
+- [Contributor instructions](AGENTS.md), [native guide](docs/native.md) and [web technical guide](docs/technical-guide.md)
 
 ## Getting started
 
 Install Git, Node.js 22.17 or later and npm. Then run the following commands.
 
 ```sh
-git clone https://github.com/caldofran/solar-system.git
-cd solar-system
+git clone https://github.com/caldofran/Whymu.git
+cd Whymu
 npm ci
+```
+
+For the iPad or iPhone app, install Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) on a Mac. Generate the project and run the **Whymu** scheme. See the [native guide](docs/native.md#build-the-native-app) for device setup.
+
+```sh
+npm run native:prepare
+open Apps/iOS/Whymu.xcodeproj
+```
+
+For the Órbita web app, start Vite from the repository root.
+
+```sh
 npm run dev
 ```
 
@@ -90,6 +113,8 @@ Try reading a question in Spanish and tapping **EN** to read the hint or explana
 The fact cards and events draw on [NASA Science](https://science.nasa.gov/solar-system/), NASA’s [eclipse catalogs](https://eclipse.gsfc.nasa.gov/eclipse.html) and [Mercury transit catalog](https://eclipse.gsfc.nasa.gov/transit/catalog/MercuryCatalog.html), and [the 2020 great conjunction](https://www.timeanddate.com/astronomy/planets/great-conjunction). See [src/astro.ts](src/astro.ts) for sources by year.
 
 ## Tests
+
+Follow the [native verification guide](docs/native.md#verification) for the iPad and iPhone app. The following checks cover the web explorer and shared content.
 
 - `npm test` checks positions, rotations, orbits, events, ISS data retrieval and consistency between languages.
 - `npm run build` checks TypeScript types and builds the site.

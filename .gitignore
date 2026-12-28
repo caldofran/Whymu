@@ -13,5 +13,6 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 Apps/iOS/Orbita.xcodeproj/
+Apps/iOS/Whymu.xcodeproj/
 Apps/iOS/Generated/
 Apps/iOS/Local.xcconfig

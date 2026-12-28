@@ -1,4 +1,4 @@
-# Órbita for iPhone and iPad
+# Whymu for iPad and iPhone
 
 The SwiftUI app runs on iOS and iPadOS 18 or later. It renders a native RealityKit scene, calculates positions locally and bundles the educational content. Once installed, it can run with your computer turned off. Network access is useful for recent ISS elements and optional iCloud sync.
 
@@ -9,14 +9,16 @@ Use a Mac with Xcode, an iOS simulator runtime, [XcodeGen](https://github.com/yo
 ```sh
 npm ci
 npm run native:prepare
-open Apps/iOS/Orbita.xcodeproj
+open Apps/iOS/Whymu.xcodeproj
 ```
 
-In Xcode, select the **Orbita** scheme, pick an iPad or iPhone simulator and press **Run**. The project embeds the **StationWidget** extension. XcodeGen recreates the project from [project.yml](../Apps/iOS/project.yml), so edit the specification for lasting changes. Run the prepare command again after adding or moving files.
+In Xcode, select the **Whymu** scheme, pick an iPad or iPhone simulator and press **Run**. The project embeds the **StationWidget** extension. XcodeGen recreates the project from [project.yml](../Apps/iOS/project.yml), so edit the specification for lasting changes. Run the prepare command again after adding or moving files.
 
 For a physical device, select your signing team for both the app and widget and use unique bundle identifiers. Keep the widget identifier under the app identifier, for example `com.example.Orbita.StationWidget` for `com.example.Orbita`. The app uses the iCloud key-value storage entitlement in [Orbita.entitlements](../Apps/iOS/Orbita.entitlements). If your signing profile lacks iCloud, clear the app target's Code Signing Entitlements setting for a local-only device build. Select your connected device and run the app. Simulator builds do not need a developer team.
 
 ## First flight
+
+Whymu currently opens in Órbita. Keep the existing bundle identifiers and signing team when updating an installation. The app still uses the original profile keys, storage name and `orbita://iss` widget route.
 
 - Tap the astronaut to create separate explorers. Each explorer keeps their own discoveries, level, stars, medals, quiz attempts and replay progress in SwiftData. Use a nickname. Optional iCloud sync shares profile data across devices using the same Apple Account.
 - Tap **Objects** or a name in the scene. The speaker reads the fact card in the selected language. Tap the card title to collapse it. In Settings you can adjust orbit lines, names, proportional distances, sound and haptics.
@@ -30,7 +32,7 @@ For a physical device, select your signing team for both the app and widget and 
 
 | Area | Start here |
 | --- | --- |
-| App state, navigation, clock and details | [OrbitaApp.swift](../Apps/iOS/App/OrbitaApp.swift), [Clock.swift](../Apps/iOS/App/Clock.swift), [Details.swift](../Apps/iOS/App/Details.swift) |
+| App state, navigation, clock and details | [WhymuApp.swift](../Apps/iOS/App/WhymuApp.swift), [Clock.swift](../Apps/iOS/App/Clock.swift), [Details.swift](../Apps/iOS/App/Details.swift) |
 | Positions, rotation, orbits and sky coordinates | [AstronomyKit](../Packages/AstronomyKit/README.md) and [Scene](../Apps/iOS/App/Scene) |
 | ISS propagation, providers, model and ground track | [SpaceStationKit](../Packages/SpaceStationKit/README.md), [Station](../Apps/iOS/App/Station) and [Widget](../Apps/iOS/Widget) |
 | Profiles and quests | [Games](../Apps/iOS/App/Games) |
@@ -54,7 +56,7 @@ npm run native:catalog -- --check
 swift test -c release --package-path Packages/AstronomyKit
 swift test -c release --package-path Packages/SpaceStationKit
 npm run native:prepare
-xcodebuild test -project Apps/iOS/Orbita.xcodeproj -scheme Orbita \
+xcodebuild test -project Apps/iOS/Whymu.xcodeproj -scheme Whymu \
   -destination 'platform=iOS Simulator,name=iPad Pro 11-inch (M5)' \
   -parallel-testing-enabled NO
 ```
@@ -64,7 +66,7 @@ Repeat with an iPhone destination. Unit tests cover the clock, assets, profiles 
 To check a device build without installing or signing it, run the following command.
 
 ```sh
-xcodebuild build -project Apps/iOS/Orbita.xcodeproj -scheme Orbita \
+xcodebuild build -project Apps/iOS/Whymu.xcodeproj -scheme Whymu \
   -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
 ```
 
@@ -76,7 +78,7 @@ After reproducing a problem, inspect the app process. Replace `booted` with the 
 
 ```sh
 xcrun simctl spawn booted log show --last 5m --style compact \
-  --predicate 'process == "Orbita" AND (messageType == error OR messageType == fault)'
+  --predicate 'process == "Whymu" AND (messageType == error OR messageType == fault)'
 ```
 
 In the iOS 27.3 simulator a standalone SwiftUI text field also produced `UIKBRenderingLog`, `UIScreen` coordinate conversion and keyboard haptic messages. An empty RealityKit `ARView` emitted skybox and shader archive warnings. Adding one sphere reproduced the `meshShadowCasterProgrammableBlending` pipeline failure. Compare the affected interaction, screenshots and hardware behavior before changing app code. Keep logging enabled so new symbol, texture and persistence failures stay visible.

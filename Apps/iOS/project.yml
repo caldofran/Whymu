@@ -1,4 +1,4 @@
-name: Orbita
+name: Whymu
 options:
   bundleIdPrefix: org.caldofran
   deploymentTarget:
@@ -22,7 +22,7 @@ packages:
   SpaceStationKit:
     path: ../../Packages/SpaceStationKit
 targets:
-  Orbita:
+  Whymu:
     type: application
     platform: iOS
     sources:
@@ -42,7 +42,7 @@ targets:
         inputFiles:
           - "$(SRCROOT)/../../public/maps"
         outputFiles:
-          - "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/maps"
+          - "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/maps/"
         basedOnDependencyAnalysis: false
         script: |
           set -eu
@@ -74,7 +74,7 @@ targets:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_ENTITLEMENTS: Orbita.entitlements
-        INFOPLIST_KEY_CFBundleDisplayName: Órbita
+        INFOPLIST_KEY_CFBundleDisplayName: Whymu
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
@@ -97,10 +97,10 @@ targets:
     info:
       path: Generated/Widget.plist
       properties:
-        CFBundleDisplayName: Órbita ISS
+        CFBundleDisplayName: Whymu ISS
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-  OrbitaTests:
+  WhymuTests:
     type: bundle.unit-test
     platform: iOS
     sources: [Tests]
@@ -108,21 +108,21 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita.tests
     dependencies:
-      - target: Orbita
-  OrbitaUITests:
+      - target: Whymu
+  WhymuUITests:
     type: bundle.ui-testing
     platform: iOS
     sources: [UITests]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita.uitests
-        TEST_TARGET_NAME: Orbita
+        TEST_TARGET_NAME: Whymu
     dependencies:
-      - target: Orbita
+      - target: Whymu
 schemes:
-  Orbita:
+  Whymu:
     build:
       targets:
-        Orbita: all
+        Whymu: all
     test:
-      targets: [OrbitaTests, OrbitaUITests]
+      targets: [WhymuTests, WhymuUITests]

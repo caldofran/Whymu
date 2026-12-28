@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import Orbita
+@testable import Whymu
 
 @MainActor
 struct ExplorerTests {
