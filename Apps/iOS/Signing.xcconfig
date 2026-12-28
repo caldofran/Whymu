@@ -1,0 +1,8 @@
+// Personal Team can sign the app and widget with this configuration.
+CODE_SIGN_STYLE = Automatic
+ORBITA_BUNDLE_ID = org.caldofran.Orbita
+ORBITA_ICLOUD_SYNC = NO
+ORBITA_ICLOUD_ENTITLEMENTS_YES = Orbita.entitlements
+
+// Keep signing team, bundle ID and iCloud overrides out of the public repository.
+#include? "Local.xcconfig"

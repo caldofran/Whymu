@@ -6,6 +6,9 @@ options:
   developmentLanguage: en
   createIntermediateGroups: true
   generateEmptyDirectories: true
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
 settings:
   base:
     SWIFT_VERSION: '6.0'
@@ -15,7 +18,7 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     SWIFT_EMIT_LOC_STRINGS: YES
-    PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita
+    PRODUCT_BUNDLE_IDENTIFIER: $(ORBITA_BUNDLE_ID)
 packages:
   AstronomyKit:
     path: ../../Packages/AstronomyKit
@@ -67,13 +70,14 @@ targets:
     info:
       path: Generated/Info.plist
       properties:
+        OrbitaICloudSync: $(ORBITA_ICLOUD_SYNC)
         CFBundleURLTypes:
-          - CFBundleURLName: org.caldofran.Orbita
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
             CFBundleURLSchemes: [orbita]
     settings:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        CODE_SIGN_ENTITLEMENTS: Orbita.entitlements
+        CODE_SIGN_ENTITLEMENTS: $(ORBITA_ICLOUD_ENTITLEMENTS_$(ORBITA_ICLOUD_SYNC))
         INFOPLIST_KEY_CFBundleDisplayName: Órbita
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -91,7 +95,7 @@ targets:
       - package: SpaceStationKit
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita.StationWidget
+        PRODUCT_BUNDLE_IDENTIFIER: $(ORBITA_BUNDLE_ID).StationWidget
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
     info:
@@ -106,7 +110,7 @@ targets:
     sources: [Tests]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita.tests
+        PRODUCT_BUNDLE_IDENTIFIER: $(ORBITA_BUNDLE_ID).tests
     dependencies:
       - target: Orbita
   OrbitaUITests:
@@ -115,7 +119,7 @@ targets:
     sources: [UITests]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.caldofran.Orbita.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: $(ORBITA_BUNDLE_ID).uitests
         TEST_TARGET_NAME: Orbita
     dependencies:
       - target: Orbita

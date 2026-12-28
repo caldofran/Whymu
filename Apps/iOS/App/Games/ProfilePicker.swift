@@ -28,7 +28,7 @@ struct ProfilePicker: View {
                     if let profile = players.activeProfile, !profile.medals.isEmpty {
                         medals(profile)
                     }
-                    cloudCard
+                    if players.supportsCloudSync { cloudCard }
                     if players.localSaveFailed {
                         Label(english ? "This device could not save your progress." : "Este dispositivo no pudo guardar tu progreso.",
                               systemImage: "exclamationmark.triangle")

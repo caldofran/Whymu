@@ -14,7 +14,17 @@ open Apps/iOS/Orbita.xcodeproj
 
 In Xcode, select the **Orbita** scheme, pick an iPad or iPhone simulator and press **Run**. The project embeds the **StationWidget** extension. XcodeGen recreates the project from [project.yml](../Apps/iOS/project.yml), so edit the specification for lasting changes. Run the prepare command again after adding or moving files.
 
-For a physical device, select your signing team for both the app and widget and use unique bundle identifiers. Keep the widget identifier under the app identifier, for example `com.example.Orbita.StationWidget` for `com.example.Orbita`. The app uses the iCloud key-value storage entitlement in [Orbita.entitlements](../Apps/iOS/Orbita.entitlements). If your signing profile lacks iCloud, clear the app target's Code Signing Entitlements setting for a local-only device build. Select your connected device and run the app. Simulator builds do not need a developer team.
+### Install on a physical device
+
+The default configuration supports a free **Personal Team** and stores explorer progress on the device. In Xcode, turn on **Automatically manage signing** and select the same team in **Signing & Capabilities** for **Orbita** and **StationWidget**. Select your connected device and press **Run**. Apple expires Personal Team development profiles after seven days. Run the app from Xcode again to renew the installation. [Apple's developer account overview](https://developer.apple.com/help/account/basics/about-your-developer-account)
+
+To keep your signing settings after regenerating the project, create `Apps/iOS/Local.xcconfig`. This file is ignored by Git. Set `DEVELOPMENT_TEAM` to your Xcode team ID. If Xcode reports that the bundle identifier is unavailable, also set `ORBITA_BUNDLE_ID` to a unique identifier such as `com.example.Orbita`. The widget and test identifiers derive from it. Changing the ID installs a separate app with its own local profiles.
+
+If the app installs and the device calls your developer profile untrusted, open **Settings → General → VPN & Device Management** and follow the prompt for your own Apple Development profile. The device also needs [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device).
+
+### Enable iCloud sync
+
+Use an Apple Developer Program team and enable iCloud key-value storage for the app's identifier. Set `ORBITA_ICLOUD_SYNC = YES` in `Apps/iOS/Local.xcconfig`. This sets the app's signing entitlement and enables the sync control in the profile screen. Keep the same app identifier and team on both devices. [Apple's iOS capabilities](https://developer.apple.com/help/account/reference/supported-capabilities-ios)
 
 ## First flight
 

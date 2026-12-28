@@ -191,6 +191,7 @@ final class PlayerStore {
     }
 
     var avatar: String { activeProfile?.avatar ?? "🧑‍🚀" }
+    var supportsCloudSync: Bool { makeCloud != nil }
 
     init(
         inMemory: Bool = false,
@@ -202,7 +203,8 @@ final class PlayerStore {
         self.defaults = defaults
         self.inMemory = inMemory
         self.storeURL = storeURL
-        self.makeCloud = makeCloud ?? (inMemory ? nil : { NSUbiquitousKeyValueStore.default })
+        let cloudConfigured = Bundle.main.object(forInfoDictionaryKey: "OrbitaICloudSync") as? String == "YES"
+        self.makeCloud = makeCloud ?? (!inMemory && cloudConfigured ? { NSUbiquitousKeyValueStore.default } : nil)
         self.currentCloudAccount = currentCloudAccount
         activeID = defaults.string(forKey: Self.activeKey).flatMap(UUID.init(uuidString:))
         syncEnabled = self.makeCloud != nil && defaults.bool(forKey: Self.syncKey)
