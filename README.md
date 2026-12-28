@@ -8,6 +8,10 @@ Choose the **web app** below or the [native iPhone and iPad app](docs/native.md)
 
 Contributors can start with the [agent instructions](AGENTS.md). The [web technical guide](docs/technical-guide.md) and [native guide](docs/native.md) cover implementation and testing.
 
+## Whymu
+
+[Whymu](docs/product/vision.md) is the plan for an interactive science museum on iPad. Órbita will be its first room. The [roadmap](docs/product/roadmap.md) starts with a museum prototype and a moving arm experiment for Anatomy. The [family beta requirements](docs/product/product-requirements.md) describe what to test before expanding the museum.
+
 ## Getting started
 
 Install Git, Node.js 22.17 or later and npm. Then run the following commands.
