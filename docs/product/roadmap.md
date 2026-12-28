@@ -19,13 +19,24 @@ Each version links to the live work in GitHub. These are decision points, with n
 | [0.9 · Wider family pilot](https://github.com/caldofran/solar-system/milestone/7) | Review science, asset rights, privacy and accessibility before a wider TestFlight pilot. | Families outside the development household can start independently. Resolve blocking findings and document remaining risks. |
 | [1.0 · App Store decision](https://github.com/caldofran/solar-system/milestone/8) | Review the name, costs, possible pricing and support. Prepare bilingual store materials if release is approved. | Record a release or hold decision. Distribution requires explicit approval and a verified release candidate. |
 
+## Where to start
+
+Four issues can start independently. The first two feed the [tappable prototype](https://github.com/caldofran/solar-system/issues/3). The other two address risks that could change the implementation.
+
+| Start here | Bring back |
+| --- | --- |
+| [#1 · Compare museum entrances](https://github.com/caldofran/solar-system/issues/1) | Three routes into a room and back, with a recommendation. |
+| [#2 · Explore the visual identity](https://github.com/caldofran/solar-system/issues/2) | Two visual directions, each usable without a guide character. |
+| [#4 · Compare anatomical models](https://github.com/caldofran/solar-system/issues/4) | A sample we can legally prototype, a fallback and a cost comparison. |
+| [#8 · Protect existing progress](https://github.com/caldofran/solar-system/issues/8) | Synthetic profiles and repeatable upgrade checks. |
+
 ## Order of work
 
 1. Start the visual comparison and the model search in parallel. The entrance can use stand-in artwork. Anatomy research can use a standalone scene.
-2. Use the first iPad run to set a measurable performance budget. If an asset fails, retain the small arm experiment and revisit the asset choice before expanding it.
-3. Build the entrance around the working Órbita experience. Keep the app usable at every step. Integrate Anatomy after both the interaction and room navigation work.
-4. Validate the family beta before scaling up. Candidates for the next exhibit include the heart and circulation, breathing and digestion. Revisit the nervous system after testing the earlier exhibits.
-5. Keep new disciplines, commerce and additional platforms outside the pilot. Revisit them when a concrete observation or cost justifies it.
+2. Use the [first iPad run](https://github.com/caldofran/solar-system/issues/7) to set a measurable performance budget. If an asset fails, retain the small arm experiment and revisit the asset choice before expanding it.
+3. Build the entrance around the working Órbita experience. Keep the app usable at every step. [Integrate Anatomy](https://github.com/caldofran/solar-system/issues/11) after both the interaction and room navigation work.
+4. [Evaluate the family trial](https://github.com/caldofran/solar-system/issues/16) before scaling up. Candidates for the next exhibit include the heart and circulation, breathing and digestion. Revisit the nervous system after testing the earlier exhibits.
+5. Keep new disciplines, commerce and additional platforms outside the pilot. Revisit them when a concrete observation or cost justifies it. [Decide whether to publish](https://github.com/caldofran/solar-system/issues/24) after the wider pilot.
 
 ## Keeping the plan useful
 
