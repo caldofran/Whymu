@@ -6,7 +6,7 @@ final class ExplorerUITests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        app.launchArguments = ["-OrbitaUITest"]
+        app.launchArguments = ["-WhymuUITest"]
         app.launch()
     }
 

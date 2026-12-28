@@ -1,13 +1,13 @@
 import SwiftUI
 
 @main
-struct OrbitaApp: App {
+struct WhymuApp: App {
     @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
         @State private var players = PlayerStore(
-            inMemory: ProcessInfo.processInfo.arguments.contains("-OrbitaUITest"))
+            inMemory: ProcessInfo.processInfo.arguments.contains("-WhymuUITest"))
         init() {
-            if ProcessInfo.processInfo.arguments.contains("-OrbitaUITest") {
+            if ProcessInfo.processInfo.arguments.contains("-WhymuUITest") {
                 UserDefaults.standard.set(false, forKey: "english")
             }
         }

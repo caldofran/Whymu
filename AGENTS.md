@@ -1,6 +1,6 @@
-# Working on Órbita
+# Working on Whymu
 
-Órbita is a bilingual solar system explorer for children aged 7 to 10. Design for touch on iPad first. Keep mouse, trackpad and keyboard controls working too.
+Whymu is a bilingual science museum for children, starting with ages 7 to 10. Órbita is the solar system experience available today. See the [vision](docs/product/vision.md) and [roadmap](docs/product/roadmap.md) for planned rooms. Design for touch on iPad first. Keep mouse, trackpad and keyboard controls working too.
 
 ## Before editing
 

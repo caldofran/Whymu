@@ -91,7 +91,7 @@ private struct Credits: View {
                 Link(
                     english ? "Sources and credits" : "Fuentes y créditos",
                     destination: URL(
-                        string: "https://github.com/caldofran/solar-system#data-and-visual-credits")!)
+                        string: "https://github.com/caldofran/Whymu#data-and-visual-credits")!)
             }
             ForEach(["LICENSE-AstronomyEngine", "LICENSE-SGP4", "licenses.txt"], id: \.self) { name in
                 if let url = Bundle.main.url(forResource: name, withExtension: nil),
@@ -103,6 +103,6 @@ private struct Credits: View {
                 }
             }
         }
-        .navigationTitle(english ? "About Órbita" : "Acerca de Órbita")
+        .navigationTitle(english ? "About Whymu" : "Acerca de Whymu")
     }
 }

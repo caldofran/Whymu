@@ -14,7 +14,7 @@ The native app started from web revision `d6da114`. See [the build and testing g
 - Edit [project.yml](../Apps/iOS/project.yml) and regenerate with `npm run native:prepare`. The Xcode project and generated property lists are disposable. Keep stable content IDs across the Swift and TypeScript clients.
 - [AstronomyKit](../Packages/AstronomyKit) provides parent-relative J2000 ecliptic vectors in AU. The scene applies visual scaling separately. The sky map uses azimuth clockwise from north and altitude in degrees at the current time.
 - [SpaceStationKit](../Packages/SpaceStationKit) serves both the app and the widget. Only label a position as an estimate within the element validity window. Use a demonstration outside that window and show the pre-launch state before the first module launched.
-- The [app shell](../Apps/iOS/App/OrbitaApp.swift) owns the clock, destination, selected event and presentation. The scene reports selections. The app routes these and event visits to the active player. Keep camera controls inside the renderers.
+- The [app shell](../Apps/iOS/App/WhymuApp.swift) owns the clock, destination, selected event and presentation. The scene reports selections. The app routes these and event visits to the active player. Keep camera controls inside the renderers.
 - The [profile store](../Apps/iOS/App/Games/PlayerStore.swift) persists local progress with SwiftData. An opt-in iCloud key-value store merges progress by explorer ID. Consent belongs to the current account. The widget uses its own orbital cache and links to `orbita://iss`.
 
 ## Verification handoff

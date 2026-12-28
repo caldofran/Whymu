@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UIKit
-@testable import Orbita
+@testable import Whymu
 
 @MainActor
 private final class TestExplorerCloud: NSObject, ExplorerCloudStore {
