@@ -51,6 +51,24 @@ final class ExplorerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Luna7"].firstMatch.waitForExistence(timeout: 5))
     }
 
+    func testCreateExplorerFromEditorHeader() {
+        tap("profiles")
+        tap("Añadir explorador")
+        let nickname = app.textFields["Tu apodo"]
+        XCTAssertTrue(nickname.waitForExistence(timeout: 5))
+        let confirm = app.buttons["Guardar"]
+        XCTAssertFalse(confirm.isEnabled)
+        nickname.tap()
+        nickname.typeText("Luna7")
+        XCTAssertEqual(nickname.value as? String, "Luna7")
+
+        XCTAssertTrue(confirm.isEnabled)
+        confirm.tap()
+
+        XCTAssertTrue(app.staticTexts["Tripulación"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Editar a Luna7"].waitForExistence(timeout: 5))
+    }
+
     func testWidgetOpensStation() throws {
         app.open(try XCTUnwrap(URL(string: "orbita://iss")))
         XCTAssertTrue(app.buttons["Ver estación"].waitForExistence(timeout: 12))

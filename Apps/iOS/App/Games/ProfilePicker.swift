@@ -246,7 +246,7 @@ private struct ProfileEditor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            GameHeader(title: editorTitle, english: english, dismiss: { dismiss() })
+            header
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -287,12 +287,6 @@ private struct ProfileEditor: View {
                             .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
-                    Button(action: save) {
-                        Label(english ? "Save explorer" : "Guardar explorador", systemImage: "checkmark")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(GameActionStyle(tint: GameTheme.cyan, prominent: true))
-                    .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .frame(maxWidth: 520)
                 .padding(18)
@@ -305,13 +299,47 @@ private struct ProfileEditor: View {
         .preferredColorScheme(.dark)
     }
 
+    private var header: some View {
+        let title = Text(editorTitle)
+            .font(.system(.title2, design: .rounded, weight: .heavy))
+            .accessibilityAddTraits(.isHeader)
+        let actions = HStack(spacing: 10) {
+            Button(english ? "Cancel" : "Cancelar", action: dismiss)
+                .buttonStyle(GameActionStyle())
+            Button(english ? "Save" : "Guardar", action: save)
+                .buttonStyle(GameActionStyle(tint: GameTheme.cyan, prominent: true))
+                .disabled(!canSave)
+                .opacity(canSave ? 1 : 0.55)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                title
+                Spacer(minLength: 4)
+                actions
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                title
+                actions.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .background(GameTheme.night.opacity(0.96))
+    }
+
     private var editorTitle: String {
         if draft.profileID == nil { return english ? "New explorer" : "Nuevo explorador" }
         return english ? "Edit explorer" : "Editar explorador"
     }
 
+    private var canSave: Bool {
+        !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private func save() {
-        guard !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard canSave else { return }
         editingNickname = false
         onSave(draft)
         dismiss()

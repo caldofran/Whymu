@@ -39,6 +39,7 @@ struct GameTests {
         do {
             let store = PlayerStore(storeURL: url, defaults: defaults)
             await store.load()
+            store.saveProfile(id: nil, name: "Sol", avatar: "⭐")
             store.saveProfile(id: nil, name: "Mei", avatar: "🚀")
             id = try #require(store.activeID)
             store.discover("Earth")
@@ -52,9 +53,10 @@ struct GameTests {
         await reopened.load()
         await reopened.waitForPendingSaves()
         #expect(!reopened.localSaveFailed)
-        #expect(reopened.profiles.count == 1)
-        #expect(reopened.activeProfile?.id == id)
+        #expect(reopened.profiles.count == 2)
+        #expect(reopened.activeID == id)
         #expect(reopened.activeProfile?.name == "Luna")
+        #expect(reopened.activeProfile?.avatar == "🌙")
         #expect(reopened.activeProfile?.discoveries == ["Earth", "Jupiter", "ISS"])
     }
 
