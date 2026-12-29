@@ -6,6 +6,12 @@ import SwiftUI
 enum AppFeedback {
     private static var engine: CHHapticEngine?
     private static var defaults = UserDefaults.standard
+    // The simulator has no haptic hardware. Even probing it starts audio services.
+    #if targetEnvironment(simulator)
+        private static let supportsHaptics = false
+    #else
+        private static let supportsHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
+    #endif
 
     static func configure(defaults: UserDefaults) {
         self.defaults = defaults
@@ -13,7 +19,7 @@ enum AppFeedback {
 
     private static func pulse(_ success: Bool) {
         guard defaults.object(forKey: "haptics") as? Bool ?? true else { return }
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
+        guard supportsHaptics else { return }
         do {
             if engine == nil {
                 let newEngine = try CHHapticEngine()
@@ -61,9 +67,12 @@ private actor RewardSound {
 
 @MainActor
 final class Narrator {
-    private let synthesizer = AVSpeechSynthesizer()
+    // SwiftUI can construct a new reader on every redraw, even when narration is idle.
+    private var synthesizer: AVSpeechSynthesizer?
 
     func read(_ text: String, english: Bool) {
+        let synthesizer = self.synthesizer ?? AVSpeechSynthesizer()
+        self.synthesizer = synthesizer
         if synthesizer.isSpeaking {
             stop()
             return
@@ -74,5 +83,5 @@ final class Narrator {
         synthesizer.speak(phrase)
     }
 
-    func stop() { synthesizer.stopSpeaking(at: .immediate) }
+    func stop() { synthesizer?.stopSpeaking(at: .immediate) }
 }

@@ -106,6 +106,19 @@ struct Explorer: View {
     @AccessibilityFocusState private var returnFocused: Bool
     @Environment(\.scenePhase) private var phase
 
+    init(entry: OrbitaEntry?, entryHandled: @escaping (UUID) -> Void, exit: @escaping () -> Void) {
+        self.entry = entry
+        self.entryHandled = entryHandled
+        self.exit = exit
+        // Mount the requested scene on the first frame. receive(_:) still handles
+        // discoveries, the clock and subsequent requests while the room is open.
+        switch entry?.action {
+        case .liveISS: _focused = State(initialValue: "ISS")
+        case .object(let id): _focused = State(initialValue: id)
+        default: break
+        }
+    }
+
     private var data: Education { Catalog.shared.content(english) }
     private var event: SpaceEvent? {
         guard let selectedEvent else { return nil }

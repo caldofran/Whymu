@@ -116,4 +116,16 @@ xcrun simctl spawn booted log show --last 5m --style compact \
   --predicate 'process == "Whymu" AND (messageType == error OR messageType == fault)'
 ```
 
-In the iOS 27.3 simulator a standalone SwiftUI text field also produced `UIKBRenderingLog`, `UIScreen` coordinate conversion and keyboard haptic messages. An empty RealityKit `ARView` emitted skybox and shader archive warnings. Adding one sphere reproduced the `meshShadowCasterProgrammableBlending` pipeline failure. Compare the affected interaction, screenshots and hardware behavior before changing app code. Keep logging enabled so new symbol, texture and persistence failures stay visible.
+For a quiet audio check, launch Whymu, enter Anatomy and return to the museum. Open an Órbita fact card without pressing the speaker. Check for `AudioConverterService: -304` during navigation. Then try reading and stopping the card in each language. Check haptic feedback on a physical device.
+
+These messages also occurred in isolation on the iOS 27.3 simulator.
+
+| Minimal example | Console output |
+| --- | --- |
+| Query `CHHapticEngine.capabilitiesForHardware().supportsHaptics` on iPad Air | The query returned `false` and triggered `AudioConverterService: -304`. |
+| Show an empty SceneKit `SCNView` | UIKit reported limited focus caching for `focusItemsInRect:`. |
+| Show an empty RealityKit `ARView` | RealityKit reported a missing shader archive and a skybox warning. |
+| Add one sphere to the `ARView` | Metal failed to compile `meshShadowCasterProgrammableBlending`. |
+| Edit a standalone SwiftUI text field | UIKit logged `UIKBRenderingLog`, `UIScreen` coordinate conversions and keyboard haptic messages. |
+
+Compare the affected interaction, screenshots and hardware behavior before changing app code. Keep logging enabled so new symbol, texture and persistence failures stay visible.
