@@ -131,6 +131,66 @@ final class MuseumUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["passport.count"].wait(for: \.label, toEqual: "0 discoveries", timeout: 8))
     }
 
+    func testEditedExplorerKeepsNicknameAndAvatarAfterRelaunch() {
+        app.launchEnvironment["WHYMU_UI_TEST_STORE"] = UUID().uuidString
+        app.launch()
+
+        tap("language")
+        tap("profiles")
+        tap("Add explorer")
+        let nickname = app.textFields["Your nickname"]
+        XCTAssertTrue(nickname.waitForExistence(timeout: 5))
+        nickname.tap()
+        nickname.typeText("Mei\n")
+
+        tap("Edit Mei")
+        tap("Moon")
+        XCTAssertTrue(app.buttons["Moon"].isSelected)
+        nickname.tap()
+        let delete = XCUIKeyboardKey.delete.rawValue
+        nickname.typeText(String(repeating: delete, count: "Mei".count))
+        let save = app.buttons["Save"]
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: false, timeout: 5))
+        nickname.typeText("Luna7")
+        XCTAssertEqual(nickname.value as? String, "Luna7")
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        save.tap()
+        XCTAssertTrue(app.buttons["Edit Luna7"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Edit Mei"].exists)
+
+        app.terminate()
+        app.launch()
+        let profiles = app.buttons["profiles"]
+        XCTAssertTrue(profiles.waitForExistence(timeout: 8))
+        XCTAssertEqual(profiles.value as? String, "Luna7")
+        profiles.tap()
+        tap("Edit Luna7")
+        XCTAssertEqual(nickname.value as? String, "Luna7")
+        XCTAssertTrue(app.buttons["Moon"].isSelected)
+    }
+
+    func testCancelExplorerDraftWithLargestAccessibilityText() {
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+
+        tap("profiles")
+        tap("Añadir explorador")
+        let nickname = app.textFields["Tu apodo"]
+        XCTAssertTrue(nickname.waitForExistence(timeout: 5))
+        nickname.tap()
+        nickname.typeText("Luna7")
+        XCTAssertEqual(nickname.value as? String, "Luna7")
+        let save = app.buttons["Guardar"]
+        XCTAssertTrue(save.isHittable && save.isEnabled)
+        let cancel = app.buttons["Cancelar"]
+        XCTAssertTrue(cancel.isHittable)
+        capture("Explorer editor with the largest text size")
+        cancel.tap()
+
+        XCTAssertTrue(app.staticTexts["Tripulación"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Editar a Luna7"].exists)
+    }
+
     func testGuideCanFoldManuallyAndBeHidden() {
         app.launch()
         tap("museum.guide")
