@@ -12,19 +12,24 @@ struct DetailCard: View {
     let missions: () -> Void
     let liveISS: () -> Void
     let close: () -> Void
+    @Environment(PlayerStore.self) private var players
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var reader = Narrator()
     @State private var contentHeight: CGFloat?
 
     private var data: Education { Catalog.shared.content(english) }
     private var fact: FactCard? { bodyID.flatMap { data.info[$0] } }
     private var title: String { event?.name ?? fact?.name ?? "" }
+    private var depth: LearningDepth { players.depth(for: "orbita") }
+    private var fullCard: Bool { depth != .discover }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                if let bodyID { OrbIcon(id: bodyID, size: 38) }
+                if let bodyID, !typeSize.isAccessibilitySize { OrbIcon(id: bodyID, size: 38) }
                 Button {
-                    withAnimation { expanded.toggle() }
+                    withAnimation(reduceMotion ? nil : .default) { expanded.toggle() }
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -38,18 +43,21 @@ struct DetailCard: View {
                                 .accessibilityIdentifier("card.title")
                         }
                         Image(systemName: expanded ? "chevron.down" : "chevron.up").font(.caption)
-                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                 }.buttonStyle(.plain)
+                    .accessibilityValue(
+                        expanded ? (english ? "Expanded" : "Expandida") : (english ? "Collapsed" : "Contraída"))
                 RoundKey(
                     symbol: "speaker.wave.2.fill",
                     label: english ? "Read aloud or stop" : "Leer en voz alta o parar", tint: OrbitStyle.gold
                 ) {
                     let text =
                         event?.description
-                        ?? [fact?.intro, fact?.fact].compactMap { $0 }.joined(separator: " ")
+                        ?? [fact?.intro, fullCard ? fact?.fact : nil].compactMap { $0 }.joined(separator: " ")
                     reader.read(title + ". " + text, english: english)
                 }
                 RoundKey(symbol: "xmark", label: english ? "Close" : "Cerrar", action: close)
+                    .keyboardShortcut(.escape, modifiers: [])
                     .accessibilityIdentifier("card.close")
             }.padding(.horizontal, 12).padding(.vertical, 8)
             if expanded {
@@ -70,8 +78,11 @@ struct DetailCard: View {
                 .scrollBounceBehavior(.basedOnSize).id(title)
             }
         }
-        .orbitPanel().onChange(of: title) { reader.stop() }.onChange(of: english) { reader.stop() }.onDisappear
-        { reader.stop() }
+        .orbitPanel()
+        .onChange(of: title) { reader.stop() }
+        .onChange(of: english) { reader.stop() }
+        .onChange(of: depth) { reader.stop() }
+        .onDisappear { reader.stop() }
     }
 
     @ViewBuilder private func eventContent(_ event: SpaceEvent) -> some View {
@@ -120,18 +131,26 @@ struct DetailCard: View {
             action(english ? "ISS missions" : "Misiones de la ISS", "star.fill", missions)
             action(english ? "ISS history" : "Historia de la ISS", "calendar", events)
         }
-        Text(fact.intro)
-        VStack(alignment: .leading, spacing: 6) {
-            Label(english ? "Did you know?" : "¿Sabías que…?", systemImage: "sparkles")
-                .foregroundStyle(OrbitStyle.gold).font(.headline)
-            Text(fact.fact)
-        }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(
-            OrbitStyle.violet.opacity(0.25), in: .rect(cornerRadius: 18))
-        HStack(alignment: .top) {
-            stat(
-                id == "ISS" ? (english ? "Width" : "Anchura") : (english ? "Diameter" : "Diámetro"),
-                fact.diameter)
-            stat(english ? "One orbit" : "Una vuelta", fact.period)
+        depthPicker
+        Text(fact.intro).accessibilityIdentifier("orbita.intro")
+        if fullCard {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(english ? "Did you know?" : "¿Sabías que…?", systemImage: "sparkles")
+                    .foregroundStyle(OrbitStyle.gold).font(.headline)
+                Text(fact.fact).accessibilityIdentifier("orbita.fact")
+            }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(
+                OrbitStyle.violet.opacity(0.25), in: .rect(cornerRadius: 18))
+            let stats = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) :
+                AnyLayout(HStackLayout(alignment: .top))
+            stats {
+                stat(
+                    id == "ISS" ? (english ? "Width" : "Anchura") : (english ? "Diameter" : "Diámetro"),
+                    fact.diameter)
+                stat(english ? "One orbit" : "Una vuelta", fact.period)
+            }
+            Text(english ? "Try moving the clock forward, then back. What changes in the view?"
+                : "Prueba a adelantar y luego atrasar el reloj. ¿Qué cambia en la vista?")
+                .font(.callout)
         }
         ForEach(related(id), id: \.self) { target in
             Button {
@@ -150,6 +169,36 @@ struct DetailCard: View {
                 choose(OrbitStyle.objects[(i + 1) % OrbitStyle.objects.count])
             }
         }
+    }
+
+    private var depthPicker: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) :
+            AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            depthChoice(.discover, label: english ? "Discover" : "Descubre", selected: !fullCard)
+            depthChoice(.explore, label: english ? "Explore" : "Explora", selected: fullCard)
+        }
+        .padding(3)
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: 14))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(english ? "Learning depth" : "Nivel de exploración")
+        .accessibilityIdentifier("orbita.depth")
+    }
+
+    private func depthChoice(_ choice: LearningDepth, label: String, selected: Bool) -> some View {
+        Button {
+            players.setDepth(choice, for: "orbita")
+        } label: {
+            Text(label)
+                .font(.subheadline.bold())
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(selected ? OrbitStyle.night : .white)
+                .background(selected ? OrbitStyle.aqua : .clear, in: .rect(cornerRadius: 11))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("orbita.depth." + choice.rawValue)
     }
 
     private func stat(_ label: String, _ value: String) -> some View {

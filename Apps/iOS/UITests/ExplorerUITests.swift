@@ -24,6 +24,7 @@ final class ExplorerUITests: XCTestCase {
     }
 
     func testPlanetsClockAndProfiles() {
+        tap("museum.orbita")
         XCTAssertTrue(app.buttons["objects"].waitForExistence(timeout: 20))
         capture("Solar system")
         tap("objects")
@@ -57,6 +58,7 @@ final class ExplorerUITests: XCTestCase {
     }
 
     func testStationAndEvents() {
+        tap("museum.orbita")
         tap("iss")
         XCTAssertTrue(app.buttons["card.close"].waitForExistence(timeout: 8))
         capture("Station")
@@ -73,6 +75,7 @@ final class ExplorerUITests: XCTestCase {
     }
 
     func testObservationModesWithoutPermissions() {
+        tap("museum.orbita")
         tap("sky")
         XCTAssertTrue(app.buttons["sky.location"].waitForExistence(timeout: 8))
         capture("Sky")
@@ -90,6 +93,7 @@ final class ExplorerUITests: XCTestCase {
     func testLandscapeAndTimeTravel() {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
+        tap("museum.orbita")
         tap("clock.date")
         tap("Viajar a esta fecha")
         tap("clock.now")
@@ -101,6 +105,7 @@ final class ExplorerUITests: XCTestCase {
     }
 
     func testMissions() {
+        tap("museum.orbita")
         tap("missions")
         let quiz = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Gran viaje'")).firstMatch
         XCTAssertTrue(quiz.waitForExistence(timeout: 8))
@@ -109,5 +114,43 @@ final class ExplorerUITests: XCTestCase {
         tap("answer.Mercury")
         XCTAssertTrue(app.buttons["Siguiente pregunta"].waitForExistence(timeout: 5))
         capture("First star")
+    }
+
+    func testOfflineVisitRestoresArmAngleAndLanguageAfterRelaunch() {
+        app.terminate()
+        app.launchEnvironment["WHYMU_UI_TEST_STORE"] = UUID().uuidString
+        app.launchEnvironment["WHYMU_UI_TEST_OFFLINE"] = "1"
+        app.launch()
+
+        tap("language")
+        tap("museum.orbita")
+        tap("iss")
+        tap("ISS history")
+        // The Cupola's arrival is outside the bundled elements' validity window,
+        // even when a new set of elements ships with the app.
+        tap("event.1265778360000")
+        tap("iss")
+        tap("iss.groundTrack")
+        XCTAssertTrue(app.staticTexts["Demo orbit"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["The path and numbers are an example for this time."].exists)
+        tap("Done")
+        tap("museum.return")
+
+        tap("museum.anatomy")
+        tap("anatomy.arm.open")
+        let angle = app.staticTexts["motion.angle"]
+        XCTAssertTrue(angle.wait(for: \.label, toEqual: "0°", timeout: 12))
+        tap("motion.more")
+        XCTAssertTrue(angle.wait(for: \.label, toEqual: "10°", timeout: 8))
+        tap("museum.return")
+
+        let anatomyDoor = app.buttons["museum.anatomy"]
+        XCTAssertTrue(anatomyDoor.wait(for: \.label, toEqual: "Anatomy", timeout: 12))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(anatomyDoor.wait(for: \.label, toEqual: "Anatomy", timeout: 12))
+        tap("museum.anatomy")
+        tap("anatomy.arm.open")
+        XCTAssertTrue(angle.wait(for: \.label, toEqual: "10°", timeout: 12))
     }
 }

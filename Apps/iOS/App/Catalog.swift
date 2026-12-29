@@ -27,6 +27,8 @@ struct Education: Codable, Sendable {
 
 struct Catalog: Decodable, Sendable {
     let es, en: Education
+    let anatomy: AnatomyContent
+    let experiment: GravityExperimentContent
     func content(_ english: Bool) -> Education { english ? en : es }
 
     static let shared: Catalog = {

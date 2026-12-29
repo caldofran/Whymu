@@ -1,0 +1,184 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0;
+  color: #162755;
+  background: #fff3df;
+  --ink: #173da9;
+  font: 600 18px/1.35 "Avenir Next", system-ui, sans-serif;
+  padding: 0 3vw 4vh;
+}
+body.anatomy { --ink: #a9361e }
+button {
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  border: none;
+  min-height: 46px;
+  min-width: 46px;
+  border-radius: 12px;
+  padding: 6px 16px;
+  cursor: pointer;
+}
+button:hover { background-color: #13285410 }
+button[aria-pressed=true] { color: white; background: var(--ink) }
+:focus-visible { outline: 3px solid #142451; outline-offset: 3px; box-shadow: 0 0 0 9px #ffbd24 }
+header {
+  height: clamp(90px,13dvh,130px);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+}
+.brand { width: min(17vw,174px); aspect-ratio: 2.2; background: url(../taller/pliegue.webp) left center / 201% auto no-repeat }
+nav, .switch, .row, #hint { display: flex; align-items: center; gap: 8px }
+#lang, #profile, #guide, #back { border: 2px solid }
+#profile::after { content: ' ⌄' }
+#guide[aria-pressed=true]::before { content: '✓ ' }
+#back { justify-self: start }
+main { display: grid; grid-template-columns: 31% 1fr; gap: 4vw }
+figure {
+  position: relative;
+  overflow: hidden;
+  border-radius: 32px;
+  margin: 0;
+  background: #dfedf3;
+  isolation: isolate;
+  min-height: clamp(550px,82dvh,920px);
+}
+.space { background: radial-gradient(ellipse at 32% 50%, #12284f, #060e22 70%); color: white }
+.wood { background: radial-gradient(#fff9ee,#f6dfbd); }
+figure canvas, img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: contain;
+  z-index: -1;
+}
+figure canvas { cursor: grab; touch-action: none }
+canvas:focus-visible { outline-offset: -8px; outline-color: #ffbf26; border-radius: inherit }
+canvas:active { cursor: grabbing }
+img { transform-origin: 72% 72% }
+strong {
+  display: block;
+  position: absolute;
+  top: 26px;
+  left: 0;
+  background: #ffc43a;
+  color: #162755;
+  padding: 9px 28px 9px 23px;
+  clip-path: polygon(0 0,100% 0,calc(100% - 13px) 50%,100% 100%,0 100%);
+  font-size: .92em;
+}
+figcaption {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  padding: 7px 16px;
+  border-radius: 12px;
+  color: #fff;
+  background: #101e40e8;
+  font-size: .88em;
+  text-align: center;
+  pointer-events: none;
+}
+.panel { display: flex; flex-direction: column; justify-content: center; gap: 4vh; padding-left: 1vw }
+details { margin-top: 16px; font-size: .88em }
+summary { cursor: pointer; min-height: 44px; padding: 10px 0 }
+.switch { border-radius: 16px; padding: 4px; background: #efdec1; align-self: flex-start }
+.switch button { font-size: .94em }
+h1 { font: bold clamp(36px,4vw,70px)/1.07 Georgia, serif; margin: 0; letter-spacing: -.045em; text-wrap: balance }
+label { font-weight: 800; font-size: 1.15em }
+.row { margin: 10px 0 12px; max-width: 420px }
+.row button { border: 1.5px solid; padding: 0; font-size: 25px; color: var(--ink) }
+input { flex: 1; width: 60px; accent-color: var(--ink); height: 46px; cursor: pointer }
+#reset { padding: 0; color: var(--ink) }
+.help { border-top: 1px solid #d6bea0; padding-top: 2vh; display: flex; align-items: center; gap: 10px; min-height: 172px }
+#hint, #replay { padding: 0 5px; color: var(--ink); display: inline-block; font-size: .92em }
+#perch { width: clamp(95px,10vw,138px); flex-shrink: 0; aspect-ratio: 1;
+  background: radial-gradient(ellipse 28% 5% at 50% 90%, #7942012d, transparent) }
+#perch canvas { display: block; width: 100%; aspect-ratio: 1 }
+#tip, #observation { font-size: .94em; margin: 0 }
+#observation:empty { display: none }
+@media (orientation: portrait), (max-width: 940px) {
+  main { display: flex; flex-direction: column; gap: 18px }
+  header { height: 90px }
+  .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 4vw; align-items: center }
+  .tools { grid-column: 2; grid-row: 1 / 3 }
+  .help { grid-column: span 2; gap: 16px; padding-top: 8px; min-height: 112px }
+  h1 { font-size: 36px }
+  figure { height: 59dvh; min-height: 400px }
+}
+@media (max-width: 610px) {
+  header { grid-template-columns: 1fr auto; height: auto; margin: 12px 0 }
+  nav { grid-row: 2; grid-column: span 2; justify-self: center }
+  .brand { width: 125px }
+  .panel { display: flex; align-items: stretch; gap: 12px }
+  .switch { align-self: center }
+  h1 { font-size: 30px; text-align: center }
+  figure { order: -1; height: 42dvh; min-height: 300px }
+  strong { top: 8px; font-size: 14px }
+  figcaption { bottom: 6px; font-size: 13px }
+  .row { margin: 0 }
+}
+
+#lobby { min-height: 84dvh; display: flex; flex-direction: column; justify-content: space-evenly }
+.welcome, .doors { display: flex; align-items: center; justify-content: center; gap: 2vw }
+#question { text-align: center }
+#pliegue { position: relative; padding: 0; width: clamp(136px,21dvh,230px); aspect-ratio: 1 }
+#pliegue span { position: absolute; top: 94%; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; color: var(--ink); font-size: 15px }
+#pliegue canvas, .stage canvas { width: 100%; display: block; aspect-ratio: 1 }
+#pliegue, .stage, .doors canvas {
+  background: radial-gradient(ellipse 28% 5% at 50% 90%, #7942012d, transparent);
+}
+.doors { gap: 4vw; padding-bottom: 4vh }
+.doors button { display: grid; place-items: center; gap: 1.5vh; padding: 6px; width: 43vw }
+.doors canvas { width: min(100%, 50dvh); height: auto; aspect-ratio: 1 }
+.doors span { color: white; background: var(--ink); padding: .45em 1em; border-radius: 16px;
+  font-size: clamp(24px,2.4vw,36px); box-shadow: 0 5px #142650 }
+.doors span::after { content: ' →'; margin-left: .4em }
+#arm { --ink: #a9361e }
+.doors button:hover span { filter: brightness(1.13) }
+.doors button:active span { transform: translateY(3px); box-shadow: 0 2px #142650 }
+.flat .doors canvas { background: url(../taller.webp) left center / 200% auto no-repeat }
+.flat #arm canvas { background-position: right center }
+dialog { padding: 26px; border: 0; border-radius: 26px; color: inherit; background: #fff3df;
+  max-width: 94vw; text-align: center }
+dialog::backdrop { background: #0c193eb8 }
+dialog h2 { font: bold 32px Georgia,serif; margin: 0 }
+dialog button { margin: 6px; border: 1.5px solid }
+.close { display: block; margin: 14px auto 0; border: 0; color: var(--ink) }
+.stage { width: min(70vw,48dvh,490px); margin: auto }
+.crease { display: flex; align-items: center; margin: 10px auto 0; max-width: 460px }
+.crease button { border: none; font-size: 16px; padding: 0 6px }
+.crease input { --ink: #173da9 }
+#paper { background: #173da9; color: white }
+#paper:hover { background: #0e2d89 }
+@media (max-width: 610px), (max-height: 580px) {
+  #studio { padding: 12px }
+  #studio button { padding: 4px 8px; margin: 3px; font-size: 15px }
+}
+.stage canvas { cursor: grab; touch-action: none }
+@media (orientation: portrait) {
+  #pliegue { width: min(19vw,16dvh) }
+  .doors { flex-direction: column; gap: 2vh }
+  .doors button { width: 92vw; grid-template-columns: 1fr 1fr }
+  .doors canvas { width: min(100%,30dvh) }
+}
+@media (max-width: 610px) {
+  header { gap: 6px }
+  nav button { font-size: 16px; padding: 4px 11px }
+  .doors span { font-size: 18px; padding: 12px }
+  #pliegue { flex-shrink: 0 }
+  #question { font-size: 26px }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  #pliegue { width: 90px }
+  #question { font-size: 28px }
+  .doors canvas { width: min(100%, 39dvh) }
+}

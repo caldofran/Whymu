@@ -5,8 +5,14 @@ import SwiftUI
 @MainActor
 enum AppFeedback {
     private static var engine: CHHapticEngine?
+    private static var defaults = UserDefaults.standard
+
+    static func configure(defaults: UserDefaults) {
+        self.defaults = defaults
+    }
+
     private static func pulse(_ success: Bool) {
-        guard UserDefaults.standard.object(forKey: "haptics") as? Bool ?? true else { return }
+        guard defaults.object(forKey: "haptics") as? Bool ?? true else { return }
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
         do {
             if engine == nil {
@@ -32,7 +38,7 @@ enum AppFeedback {
     private static let sound = RewardSound()
     static func success() {
         pulse(true)
-        guard UserDefaults.standard.object(forKey: "effects") as? Bool ?? true else { return }
+        guard defaults.object(forKey: "effects") as? Bool ?? true else { return }
         Task { await sound.play() }
     }
 

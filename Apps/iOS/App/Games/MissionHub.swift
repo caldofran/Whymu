@@ -1,9 +1,10 @@
 import SwiftUI
 
 struct MissionHub: View {
-    private enum Page: Hashable {
-        case hub
-        case quiz(Adventure)
+    enum Entry: Hashable {
+        case overview
+        case adventure(Adventure)
+        case quests
         case quest(FieldQuest)
     }
 
@@ -12,30 +13,33 @@ struct MissionHub: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("english") private var languagePreference = false
     @State private var english: Bool
-    @State private var page: Page = .hub
+    @State private var page: Entry
 
-    init(english: Bool, onExplore: @escaping () -> Void) {
+    init(english: Bool, entry: Entry = .overview, onExplore: @escaping () -> Void) {
         _english = State(initialValue: english)
+        _page = State(initialValue: entry)
         self.onExplore = onExplore
     }
 
     var body: some View {
         VStack(spacing: 0) {
             GameHeader(title: english ? "Missions" : "Misiones", english: english,
-                       back: page == .hub ? nil : { page = .hub },
+                       back: page == .overview ? nil : { page = .overview },
                        switchLanguage: switchLanguage, dismiss: { dismiss() })
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     switch page {
-                    case .hub:
+                    case .overview:
                         missionBoard
-                    case .quiz(let adventure):
-                        QuizBoard(adventure: adventure, english: english, onExplore: onExplore, onBack: { page = .hub })
+                    case .adventure(let adventure):
+                        QuizBoard(adventure: adventure, english: english, onExplore: onExplore, onBack: { page = .overview })
+                    case .quests:
+                        questsBoard
                     case .quest(let quest):
                         QuestBoard(quest: quest, english: english, onExplore: onExplore)
                     }
                 }
-                .frame(maxWidth: page == .hub ? 860 : 630)
+                .frame(maxWidth: page == .overview || page == .quests ? 860 : 630)
                 .padding(18)
                 .frame(maxWidth: .infinity)
             }
@@ -45,7 +49,7 @@ struct MissionHub: View {
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
         .onAppear {
-            if players.takeISSQuizRequest() { page = .quiz(.ISS) }
+            if players.takeISSQuizRequest(), page == .overview { page = .adventure(.ISS) }
         }
         .onChange(of: languagePreference) { _, value in english = value }
     }
@@ -66,12 +70,16 @@ struct MissionHub: View {
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: 12) {
-                GameHeading(title: english ? "Exploration quests" : "Misiones de exploración")
-                LazyVGrid(columns: GameTheme.columns(220), spacing: 12) {
-                    ForEach(FieldQuest.allCases) { quest in
-                        questCard(quest)
-                    }
+            questsBoard
+        }
+    }
+
+    private var questsBoard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            GameHeading(title: english ? "Exploration quests" : "Misiones de exploración")
+            LazyVGrid(columns: GameTheme.columns(220), spacing: 12) {
+                ForEach(FieldQuest.allCases) { quest in
+                    questCard(quest)
                 }
             }
         }
@@ -126,7 +134,7 @@ struct MissionHub: View {
                            tint: adventure.tint, award: medal ? "medal.fill" : nil,
                            awardLabel: english ? "Medal earned" : "Medalla ganada") {
             AppFeedback.tap()
-            page = .quiz(adventure)
+            page = .adventure(adventure)
         }
     }
 

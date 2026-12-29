@@ -4,11 +4,11 @@
 
 A science museum where you can touch everything.
 
-The [native Whymu app](../native.md) opens directly into Órbita, its solar system explorer. The museum entrance, Anatomy room and shared passport are planned. Follow the [roadmap](roadmap.md) for milestones and decisions.
+The [native review build](../native.md) connects Órbita, the right-arm study and a shared passport through the museum entrance. The browser opens directly in Órbita. Follow the [roadmap](roadmap.md) for milestones and decisions.
 
 ## A visit to Whymu
 
-A child asks, “What moves when I bend my arm?” They open Anatomy, turn a model and drag its hand. They hide the skin and try again. A sibling asks them to stop halfway and predict what will change next. They try it with their own arms, then take turns explaining what they saw.
+A child asks, “What moves when I bend my arm?” They open Anatomy, turn a model and drag its forearm. They hide the surface and try again. A sibling asks them to stop halfway and predict what will change next. They take turns explaining what they saw.
 
 Another day they enter Órbita from the same screen. They move the clock, follow the Moon and try to recreate an eclipse. A guided challenge is available whenever they want a starting point. Either visit can end with a new question.
 

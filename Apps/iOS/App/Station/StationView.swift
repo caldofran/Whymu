@@ -8,12 +8,17 @@ struct StationView: View {
     let model: Bool
     let cameraInsets: EdgeInsets
     var paths = true
+    @Binding var showMap: Bool
+    let onMapPresented: () -> Void
+    let onMapDismissed: () -> Void
     var onShowModel: (() -> Void)? = nil
 
     @State private var orbit = StationOrbit.bundled
     @State private var route: StationRoute?
     @State private var routeUpdatedAt: TimeInterval = 0
-    @State private var showMap = false
+
+    private static let refreshesStationFeed =
+        !ProcessInfo.processInfo.arguments.contains("-WhymuUITest") || StationFeed.hasOfflineTestFixture
 
     var body: some View {
         GeometryReader { geometry in
@@ -40,7 +45,10 @@ struct StationView: View {
                                 telemetry.fullCard
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel(english ? "Ground track map" : "Mapa de la trayectoria")
+                            .accessibilityValue(telemetry.statusTitle)
                             .accessibilityHint(english ? "Opens a larger ground track map" : "Abre un mapa más grande de la trayectoria")
+                            .accessibilityIdentifier("iss.groundTrack")
                             .frame(width: mapWidth)
                         } else {
                             HStack(spacing: 8) {
@@ -50,6 +58,7 @@ struct StationView: View {
                                         showMap = true
                                     }
                                     .orbitPanel(radius: 17)
+                                    .accessibilityIdentifier("iss.groundTrack")
                                 }
                             }
                         }
@@ -60,7 +69,7 @@ struct StationView: View {
                     .offset(x: viewport.minX, y: viewport.minY)
                 }
             }
-            .sheet(isPresented: $showMap) {
+            .sheet(isPresented: $showMap, onDismiss: onMapDismissed) {
                 NavigationStack {
                     ScrollView {
                         telemetry.fullCard
@@ -68,16 +77,19 @@ struct StationView: View {
                             .padding(16)
                             .frame(maxWidth: .infinity)
                     }
+                    .accessibilityIdentifier("iss.groundTrack.sheet")
                     .navigationTitle(english ? "Ground track" : "Trayectoria sobre la Tierra")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { CloseSheet(english: english) }
                 }
                 .orbitSheet()
+                .onAppear(perform: onMapPresented)
             }
         }
         .onChange(of: date, initial: true) { _, time in updateRoute(date: time) }
         .onChange(of: orbit.fix(at: date)?.epoch) { _, _ in updateRoute(date: date, force: true) }
         .task {
+            guard Self.refreshesStationFeed else { return }
             orbit = await StationFeed.shared.snapshot()
             while !Task.isCancelled {
                 orbit = await StationFeed.shared.refresh()
@@ -87,6 +99,7 @@ struct StationView: View {
             }
         }
         .task {
+            guard Self.refreshesStationFeed, !StationFeed.hasOfflineTestFixture else { return }
             let monitor = NWPathMonitor()
             defer { monitor.cancel() }
             var wasOffline = false
@@ -196,7 +209,7 @@ private struct StationTelemetry {
         .accessibilityIdentifier("iss-status")
     }
 
-    private var statusTitle: String {
+    var statusTitle: String {
         guard let fix else { return english ? "Not yet launched" : "Aún no había despegado" }
         return fix.demo ? (english ? "Demo orbit" : "Órbita de ejemplo")
             : (english ? "Estimated position" : "Posición estimada")

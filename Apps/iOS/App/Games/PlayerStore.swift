@@ -32,6 +32,41 @@ struct QuizRun: Codable, Equatable, Sendable {
     }
 }
 
+enum LearningDepth: String, Codable, CaseIterable, Sendable {
+    case discover, explore, investigate
+}
+
+struct ExplorerPreference<Value: Comparable & Codable & Sendable>: Codable, Equatable, Sendable {
+    var value: Value
+    var edited = Date()
+
+    func merged(with other: Self) -> Self {
+        if edited != other.edited { return edited > other.edited ? self : other }
+        return value <= other.value ? self : other
+    }
+}
+
+struct MuseumProgress: Codable, Equatable, Sendable {
+    // Keep the raw value so a newer learning depth can sync through this version.
+    var roomDepths: [String: ExplorerPreference<String>]?
+    var armAngle: ExplorerPreference<Double>?
+    var activities: Set<String>?
+
+    func merged(with other: Self) -> Self {
+        var result = self
+        if let roomDepths = other.roomDepths {
+            result.roomDepths = (result.roomDepths ?? [:]).merging(roomDepths) { $0.merged(with: $1) }
+        }
+        if let armAngle = other.armAngle {
+            result.armAngle = result.armAngle?.merged(with: armAngle) ?? armAngle
+        }
+        if let activities = other.activities {
+            result.activities = (result.activities ?? []).union(activities)
+        }
+        return result
+    }
+}
+
 struct ExplorerProfile: Codable, Equatable, Identifiable, Sendable {
     var id = UUID()
     var created = Date()
@@ -43,6 +78,7 @@ struct ExplorerProfile: Codable, Equatable, Identifiable, Sendable {
     var stars: Set<String> = []
     var medals: Set<String> = []
     var quizzes: [String: QuizRun] = [:]
+    var museum: MuseumProgress?
 
     var level: Int { 1 + (discoveries.count + stars.count) / 5 }
     var levelSteps: Int { (discoveries.count + stars.count) % 5 }
@@ -66,6 +102,9 @@ struct ExplorerProfile: Codable, Equatable, Identifiable, Sendable {
         result.medals.formUnion(other.medals)
         for (pack, run) in other.quizzes {
             result.quizzes[pack] = result.quizzes[pack, default: QuizRun()].merged(with: run)
+        }
+        if let museum = other.museum {
+            result.museum = result.museum?.merged(with: museum) ?? museum
         }
         return result
     }
@@ -273,6 +312,43 @@ final class PlayerStore {
         updateActive { $0.events.insert(kind) }
     }
 
+    func depth(for room: String) -> LearningDepth {
+        guard let value = activeProfile?.museum?.roomDepths?[room]?.value else { return .discover }
+        return LearningDepth(rawValue: value) ?? .discover
+    }
+
+    func setDepth(_ depth: LearningDepth, for room: String) {
+        let current = activeProfile?.museum?.roomDepths?[room]?.value ?? LearningDepth.discover.rawValue
+        guard current != depth.rawValue else { return }
+        updateMuseum { museum in
+            var depths = museum.roomDepths ?? [:]
+            depths[room] = ExplorerPreference(value: depth.rawValue)
+            museum.roomDepths = depths
+        }
+    }
+
+    func completeActivity(_ id: String) {
+        guard !hasCompleted(id) else { return }
+        updateMuseum { museum in
+            museum.activities = (museum.activities ?? []).union([id])
+        }
+    }
+
+    func hasCompleted(_ id: String) -> Bool {
+        activeProfile?.museum?.activities?.contains(id) == true
+    }
+
+    var armAngle: Double {
+        min(100, max(0, activeProfile?.museum?.armAngle?.value ?? 0))
+    }
+
+    func saveArmAngle(_ degrees: Double) {
+        guard degrees.isFinite else { return }
+        let angle = min(100, max(0, degrees))
+        guard armAngle != angle else { return }
+        updateMuseum { $0.armAngle = ExplorerPreference(value: angle) }
+    }
+
     func openISSQuiz() { pendingISSQuiz = true }
 
     func takeISSQuizRequest() -> Bool {
@@ -330,6 +406,14 @@ final class PlayerStore {
         guard edited != original else { return }
         save(edited)
         if activeID != edited.id { select(edited.id) }
+    }
+
+    private func updateMuseum(_ changes: (inout MuseumProgress) -> Void) {
+        updateActive { profile in
+            var museum = profile.museum ?? MuseumProgress()
+            changes(&museum)
+            profile.museum = museum
+        }
     }
 
     private func loadProfiles() async {

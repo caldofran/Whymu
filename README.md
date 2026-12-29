@@ -6,18 +6,18 @@ Whymu is an interactive science museum for iPad where children can touch everyth
 
 ## Explore today
 
-Whymu opens directly into **Órbita**, the solar system room. Pick Earth, move time forward and watch the Moon. Pause, change your viewpoint and try to recreate an eclipse. You can also follow the International Space Station (ISS) and solve missions together.
+The native review build starts at the museum entrance. Choose **Órbita** to move time forward and watch the Moon or **Anatomy** to bend a right elbow and compare its bones and muscles. Open the passport to revisit a discovery. Tap Pliegue, the paper bird, to try folding it into a sheet and back.
 
 | Experience | Where to start |
 | --- | --- |
-| [Whymu for iPad and iPhone](docs/native.md) | Build the native app with Xcode. Create local explorer profiles, listen to fact cards, try six hands-on quests, view the sky or place the solar system on a table in AR. The app also includes eclipse reminders and an ISS widget. |
+| [Whymu for iPad and iPhone](docs/native.md) | Create local explorers, try the optional arm challenge, listen to fact cards, explore the sky or place the solar system on a table in AR. The app also includes eclipse reminders and an ISS widget. |
 | [Órbita in the browser](#getting-started) | Run the web explorer locally. Tap **EN** or **ES** to switch languages without losing your view, date or current question. |
 
 Both versions share questions, maps and events. Core exploration works without an account, API key or location permission. The ISS tracker uses the internet for recent orbital data.
 
 ## What comes next
 
-The museum entrance and **Anatomy** are planned. The first experiment will let a child bend a virtual elbow, pause it and switch between bones and muscles. We will test the movement on iPad before expanding the body model.
+The [review checklist](docs/product/review/README.md) separates simulator results from the outstanding physical iPad, science and family checks. The body overview is schematic. The detailed model covers part of one arm. The [Moon comparison](docs/product/experiment.md) and third explanation depth are pilots.
 
 - [Product vision](docs/product/vision.md) and [learning principles](docs/product/educational-principles.md)
 - [Roadmap](docs/product/roadmap.md), [family beta requirements](docs/product/product-requirements.md) and [GitHub milestones](https://github.com/caldofran/Whymu/milestones)

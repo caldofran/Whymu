@@ -84,14 +84,10 @@ private struct Credits: View {
                 Text(
                     "Ganymede · Askaniy Anpilogov, USGS, Björn Jónsson, NASA/JPL-Caltech/SwRI/MSSS, Brian Swift · JPEG · CC BY-SA 3.0"
                 )
-                Link("CC BY 4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
-                Link(
-                    "CC BY-SA 3.0", destination: URL(string: "https://creativecommons.org/licenses/by-sa/3.0/")!
-                )
-                Link(
-                    english ? "Sources and credits" : "Fuentes y créditos",
-                    destination: URL(
-                        string: "https://github.com/caldofran/Whymu#data-and-visual-credits")!)
+                source("CC BY 4.0", address: "https://creativecommons.org/licenses/by/4.0/")
+                source("CC BY-SA 3.0", address: "https://creativecommons.org/licenses/by-sa/3.0/")
+                source(english ? "Sources and credits" : "Fuentes y créditos",
+                       address: "https://github.com/caldofran/Whymu#data-and-visual-credits")
             }
             ForEach(["LICENSE-AstronomyEngine", "LICENSE-SGP4", "licenses.txt"], id: \.self) { name in
                 if let url = Bundle.main.url(forResource: name, withExtension: nil),
@@ -104,5 +100,14 @@ private struct Credits: View {
             }
         }
         .navigationTitle(english ? "About Whymu" : "Acerca de Whymu")
+    }
+
+    private func source(_ name: String, address: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name).font(.headline)
+            Text(verbatim: address)
+                .font(.subheadline)
+                .textSelection(.enabled)
+        }
     }
 }

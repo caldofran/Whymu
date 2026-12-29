@@ -336,9 +336,16 @@ struct SkyView: View {
                              : "Las nubes y la luz del día pueden ocultar estos objetos. Para ver algunos planetas hace falta un telescopio.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Link(english ? "Sun safety from NASA" : "Seguridad solar de la NASA",
-                     destination: URL(string: "https://science.nasa.gov/eclipses/safety/")!)
-                    .font(.footnote)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(english ? "Sun safety from NASA" : "Seguridad solar de la NASA")
+                        .font(.headline)
+                    Text(english
+                         ? "Never look directly at the Sun. Regular sunglasses cannot protect your eyes. Never aim a camera, telescope or binoculars at the Sun."
+                         : "Nunca mires directamente al Sol. Las gafas de sol normales no protegen tus ojos. Nunca apuntes al Sol con una cámara, un telescopio ni unos prismáticos.")
+                    Text(verbatim: "https://science.nasa.gov/eclipses/safety/")
+                        .textSelection(.enabled)
+                }
+                .font(.footnote)
             }
             .navigationTitle(english ? "Above the horizon" : "Sobre el horizonte")
             .toolbar { CloseSheet(english: english) }

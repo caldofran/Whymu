@@ -28,7 +28,15 @@ Use an Apple Developer Program team and enable iCloud key-value storage for the 
 
 ## First flight
 
-Whymu currently opens in Órbita. Keep the existing bundle identifiers and signing team when updating an installation. The app still uses the original profile keys, storage name and `orbita://iss` widget route.
+For the isolated [right-arm study](product/anatomy/realitykit.md), select the **AnatomyLab** scheme after generating the project. It shares the arm model and controls with Whymu and has its own app identity and tests. Run the same simulator checks below with `-scheme AnatomyLab` when changing the study.
+
+Select **Whymu** for the [two-room review](product/review/README.md). Keep the existing bundle identifiers and signing team when updating an installation. The app uses the original [profile keys and storage](product/upgrade.md). The `orbita://iss` widget route goes directly to Órbita.
+
+- From the entrance, tap a model or its label. **Museum** returns from either room. Turn the guide on to open Pliegue's folding demonstration. The language and explorer controls are available across rooms.
+- In [Anatomy](product/anatomy/visit.md), choose the right arm on the diagram or by name. Compare two positions using the slider or buttons. Change layers, ask for a spoken explanation or try the optional challenge.
+- In **Passport**, revisit a planet, a medal or the elbow and try the [Earth and Moon comparison](product/experiment.md). Each explorer has separate discoveries and explanation preferences.
+
+### Inside Órbita
 
 - Tap the astronaut to create separate explorers. Each explorer keeps their own discoveries, level, stars, medals, quiz attempts and replay progress in SwiftData. Use a nickname. Optional iCloud sync shares profile data across devices using the same Apple Account.
 - Tap **Objects** or a name in the scene. The speaker reads the fact card in the selected language. Tap the card title to collapse it. In Settings you can adjust orbit lines, names, proportional distances, sound and haptics.
@@ -43,6 +51,8 @@ Whymu currently opens in Órbita. Keep the existing bundle identifiers and signi
 | Area | Start here |
 | --- | --- |
 | App state, navigation, clock and details | [WhymuApp.swift](../Apps/iOS/App/WhymuApp.swift), [Clock.swift](../Apps/iOS/App/Clock.swift), [Details.swift](../Apps/iOS/App/Details.swift) |
+| Entrance, routing, Pliegue and passport | [Museum](../Apps/iOS/App/Museum) and [Passport](../Apps/iOS/App/Passport) |
+| Anatomy and shared lessons | [Room](../Apps/iOS/App/Anatomy), [arm renderer](../Apps/iOS/AnatomyLab), [anatomy content](../src/anatomy.ts) and [experiment](../src/experiment.ts) |
 | Positions, rotation, orbits and sky coordinates | [AstronomyKit](../Packages/AstronomyKit/README.md) and [Scene](../Apps/iOS/App/Scene) |
 | ISS propagation, providers, model and ground track | [SpaceStationKit](../Packages/SpaceStationKit/README.md), [Station](../Apps/iOS/App/Station) and [Widget](../Apps/iOS/Widget) |
 | Profiles and quests | [Games](../Apps/iOS/App/Games) |
@@ -53,7 +63,7 @@ Use the [web content guide](technical-guide.md#missions) to author both language
 
 The game keys use topic, answer and sorted option IDs. Keep this combination unique and stable across languages and releases. When introducing an adventure, update the native adventure list and its filters too. App controls use the in-app language preference. System permission prompts and the widget follow the system localization through String Catalogs.
 
-The app's **Prepare planet maps** build phase uses macOS `sips` to prepare PNGs for the simulator. The iOS 27.3 simulator's JPEG decoder repeatedly requested an unsupported RGBA pixel buffer. Physical devices still use the original JPEGs. Use `SolarArt.mapURL` in the app and add the source JPEG to `public/maps`. The app and games share a thumbnail cache.
+The app's **Prepare planet map** build rule uses macOS `sips` to prepare a PNG for each simulator map. The iOS 27.3 simulator's JPEG decoder repeatedly requested an unsupported RGBA pixel buffer. Device builds use the original JPEGs. Add new source JPEGs to `public/maps`, run `npm run native:prepare` to register them with the build rule, and use `SolarArt.mapURL` in the app. The app and games share a thumbnail cache.
 
 Call `await players.load()` before updating a new `PlayerStore`. A widget discovery received during startup is queued for the saved explorer. SwiftData opens and writes on a separate actor. Tests that reopen a store should first call `await players.waitForPendingSaves()`.
 
@@ -71,7 +81,7 @@ xcodebuild test -project Apps/iOS/Whymu.xcodeproj -scheme Whymu \
   -parallel-testing-enabled NO
 ```
 
-Repeat with an iPhone destination. Unit tests cover the clock, assets, profiles and mission progress. UI tests use an in-memory profile store. They exercise time travel, English fact cards, profiles, quizzes, sky and tabletop previews, events, station views and the widget URL. Inspect the screenshots in Xcode's test report to check the rendered scene behind the labels. Package tests compare astronomical calculations with reference data and exercise provider fallback using simulated responses.
+Repeat with an iPhone destination. Unit tests cover the clock, assets, upgrades, profiles, missions, passport and anatomy. Most UI tests use an in-memory profile store. Cold launches use a temporary SwiftData store and defaults isolated by a test UUID. The UI suites exercise both rooms, the guide, explanation depth, quests, passport, sky, tabletop, events, station views and the widget URL. Inspect the screenshots in Xcode's test report to check the rendered scene behind the labels. Package tests compare astronomical calculations with reference data and exercise provider fallback using simulated responses.
 
 To check a device build without installing or signing it, run the following command.
 

@@ -109,7 +109,7 @@ extension SolarViewport: UIGestureRecognizerDelegate {
     @objc private func keyZoomIn() { magnify(1.24) }
     @objc private func keyZoomOut() { magnify(1 / 1.24) }
     @objc private func keyReset() { resetCamera() }
-    @objc private func keyBack() { inputs?.onExitFocus?() }
+    @objc private func keyBack() { goBack() }
 }
 
 @MainActor

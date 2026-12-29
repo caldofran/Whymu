@@ -16,9 +16,11 @@ struct SolarScene: UIViewRepresentable {
     let resetID: Int
     var overhead = false
     var showBelt = true
+    var reduceMotion = false
     var cameraInsets = EdgeInsets()
     var eventDate: Date? = nil
     var onExitFocus: (() -> Void)? = nil
+    var onBack: (() -> Void)? = nil
     let onSelect: (String) -> Void
 
     func makeUIView(context: Context) -> SolarViewport {
@@ -131,6 +133,20 @@ final class SolarViewport: UIView {
         displayLink = link
         needsFrame = true
         becomeFirstResponder()
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        if presses.contains(where: {
+            $0.key?.keyCode == .keyboardEscape || $0.key?.charactersIgnoringModifiers == UIKeyCommand.inputEscape
+        }) {
+            goBack()
+        } else {
+            super.pressesBegan(presses, with: event)
+        }
+    }
+
+    func goBack() {
+        if let back = inputs?.onBack { back() } else { inputs?.onExitFocus?() }
     }
 
     func configure(_ next: SolarScene) {
@@ -258,7 +274,7 @@ final class SolarViewport: UIView {
         guard settling || needsFrame || newDate else { return }
         needsFrame = false
         let dt = min(0.05, link.timestamp - (lastTick ?? link.timestamp - 1 / 60))
-        let ease = settling ? Float(1 - exp(-dt * 15)) : 1
+        let ease = settling && !inputs.reduceMotion ? Float(1 - exp(-dt * 15)) : 1
         yaw += (goalYaw - yaw) * ease
         pitch += (goalPitch - pitch) * ease
         zoom += (goalZoom - zoom) * ease

@@ -1,0 +1,222 @@
+import XCTest
+
+@MainActor
+final class MuseumUITests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-WhymuUITest"]
+    }
+
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testRoomRoundTripsAndArtwork() {
+        app.launch()
+        for orientation: UIDeviceOrientation in [.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let orbit = app.buttons["museum.orbita"]
+            XCTAssertTrue(orbit.waitForExistence(timeout: 12))
+            XCTAssertGreaterThanOrEqual(orbit.frame.height, 44)
+            capture(orientation == .portrait ? "Museum portrait" : "Museum landscape")
+            tap("museum.orbita")
+            XCTAssertTrue(app.buttons["objects"].waitForExistence(timeout: 10))
+            XCTAssertFalse(orbit.exists)
+            tap("museum.return")
+            let anatomy = app.buttons["museum.anatomy"]
+            XCTAssertTrue(anatomy.waitForExistence(timeout: 8))
+            XCTAssertGreaterThanOrEqual(anatomy.frame.height, 44)
+            tap("museum.anatomy")
+            XCTAssertTrue(app.buttons["anatomy.arm.open"].waitForExistence(timeout: 8))
+            XCTAssertFalse(app.buttons["objects"].exists)
+            tap("museum.return")
+            XCTAssertTrue(anatomy.waitForExistence(timeout: 8))
+        }
+    }
+
+    func testLanguageAndDepthSurviveBackgroundAndRoomReturn() {
+        app.launch()
+        tap("museum.orbita")
+        tap("objects")
+        tap("object.Earth")
+        XCTAssertTrue(app.staticTexts["orbita.intro"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.staticTexts["orbita.fact"].exists)
+        tap("orbita.depth.explore")
+        XCTAssertTrue(app.staticTexts["orbita.fact"].waitForExistence(timeout: 8))
+        tap("language")
+        tap("clock.pause")
+        XCTAssertTrue(app.buttons["clock.pause"].wait(for: \.label, toEqual: "Play", timeout: 5))
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons["clock.pause"].wait(for: \.label, toEqual: "Play", timeout: 5))
+        XCTAssertTrue(app.staticTexts["orbita.fact"].exists)
+        tap("museum.return")
+        XCTAssertTrue(app.buttons["museum.anatomy"].wait(for: \.label, toEqual: "Anatomy", timeout: 8))
+        tap("museum.anatomy")
+        XCTAssertTrue(app.buttons["anatomy.arm.open"].wait(for: \.label, toEqual: "Right arm", timeout: 8))
+        tap("museum.return")
+        tap("museum.orbita")
+        XCTAssertFalse(app.buttons["card.close"].exists)
+        XCTAssertTrue(app.buttons["clock.pause"].wait(for: \.label, toEqual: "Pause", timeout: 5))
+        tap("objects")
+        tap("object.Earth")
+        XCTAssertTrue(app.staticTexts["orbita.fact"].waitForExistence(timeout: 8))
+    }
+
+    func testWidgetOpensFromAnatomyAndDismissesPresentations() throws {
+        app.launch()
+        tap("museum.anatomy")
+        tap("profiles")
+        XCTAssertTrue(app.staticTexts["Exploradores"].waitForExistence(timeout: 8))
+        addExplorer("Vega")
+
+        let url = try XCTUnwrap(URL(string: "orbita://iss"))
+        app.open(url)
+        assertLiveISS()
+        XCTAssertFalse(app.staticTexts["Exploradores"].exists)
+        tap("clock.pause")
+        tap("objects")
+        XCTAssertTrue(app.buttons["object.Earth"].waitForExistence(timeout: 8))
+        app.open(url)
+        assertLiveISS()
+        XCTAssertFalse(app.buttons["object.Earth"].exists)
+        tap("Velocidad del tiempo")
+        tap("1 año/s")
+        tap("iss.groundTrack")
+        let mapSheet = app.scrollViews["iss.groundTrack.sheet"]
+        XCTAssertTrue(mapSheet.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Órbita de ejemplo"].waitForExistence(timeout: 8))
+        app.open(url)
+        assertLiveISS()
+        XCTAssertFalse(mapSheet.exists)
+        tap("sky")
+        XCTAssertTrue(app.buttons["sky.location"].waitForExistence(timeout: 8))
+        app.open(url)
+        assertLiveISS()
+        XCTAssertFalse(app.buttons["sky.location"].exists)
+        tap("museum.return")
+        tap("museum.passport")
+        XCTAssertTrue(app.staticTexts["passport.count"].wait(for: \.label, toEqual: "1 hallazgo", timeout: 8))
+    }
+
+    func testColdWidgetLaunchRestoresTheSavedExplorer() throws {
+        app.launchEnvironment["WHYMU_UI_TEST_STORE"] = UUID().uuidString
+        app.launch()
+        tap("profiles")
+        addExplorer("Luz")
+        addExplorer("Kai")
+        tap("Listo")
+        tap("language")
+        XCUIDevice.shared.press(.home)
+        app.terminate()
+        XCTAssertEqual(app.state, .notRunning)
+
+        app.open(try XCTUnwrap(URL(string: "orbita://iss")))
+        assertLiveISS(english: true)
+        tap("museum.return")
+        tap("museum.passport")
+        XCTAssertTrue(app.staticTexts["Kai"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["passport.count"].wait(for: \.label, toEqual: "1 discovery", timeout: 8))
+        tap("passport.close")
+        tap("profiles")
+        let luz = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Luz'")).firstMatch
+        XCTAssertTrue(luz.waitForExistence(timeout: 8))
+        luz.tap()
+        tap("Done")
+        tap("museum.passport")
+        XCTAssertTrue(app.staticTexts["passport.count"].wait(for: \.label, toEqual: "0 discoveries", timeout: 8))
+    }
+
+    func testGuideCanFoldManuallyAndBeHidden() {
+        app.launch()
+        tap("museum.guide")
+        capture("Pliegue folded")
+        let slider = app.sliders["museum.guide.fold"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 8))
+        tap("museum.guide.sheet")
+        XCTAssertEqual((slider.value as? String)?.filter(\.isNumber), "100")
+        capture("Pliegue paper")
+        tap("museum.guide.bird")
+        XCTAssertEqual((slider.value as? String)?.filter(\.isNumber), "0")
+        tap("museum.guide.done")
+        tap("museum.guide.toggle")
+        XCTAssertFalse(app.buttons["museum.guide"].exists)
+        tap("museum.orbita")
+        tap("museum.return")
+        XCTAssertFalse(app.buttons["museum.guide"].exists)
+    }
+
+    func testLargeTextKeepsBothDoorsAndLanguageAvailable() {
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        tap("language")
+        tap("museum.orbita")
+        tap("museum.return")
+        tap("museum.anatomy")
+        tap("museum.return")
+        XCTAssertTrue(app.buttons["museum.anatomy"].wait(for: \.label, toEqual: "Anatomy", timeout: 8))
+        capture("Museum accessibility text")
+    }
+
+    func testHardwareKeysReturnToLobbyFromBothRooms() throws {
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["WHYMU_TEST_HARDWARE_KEYS"] == "1",
+            "Enable WHYMU_TEST_HARDWARE_KEYS on a simulator runner with hardware keyboard input.")
+        app.launch()
+        let shortcuts: [(key: String, modifiers: XCUIElement.KeyModifierFlags)] = [
+            (XCUIKeyboardKey.escape.rawValue, []),
+            ("[", .command)
+        ]
+        for shortcut in shortcuts {
+            tap("museum.orbita")
+            XCTAssertTrue(app.buttons["objects"].waitForExistence(timeout: 8))
+            app.typeKey(shortcut.key, modifierFlags: shortcut.modifiers)
+            XCTAssertTrue(app.buttons["museum.orbita"].waitForExistence(timeout: 8))
+            tap("museum.anatomy")
+            XCTAssertTrue(app.buttons["anatomy.arm.open"].waitForExistence(timeout: 8))
+            app.typeKey(shortcut.key, modifierFlags: shortcut.modifiers)
+            XCTAssertTrue(app.buttons["museum.anatomy"].waitForExistence(timeout: 8))
+        }
+    }
+
+    private func assertLiveISS(english: Bool = false) {
+        let station = app.buttons[english ? "See station" : "Ver estación"]
+        XCTAssertTrue(station.wait(for: \.isHittable, toEqual: true, timeout: 12))
+        XCTAssertTrue(app.buttons["clock.pause"].wait(for: \.label, toEqual: english ? "Pause" : "Pausar", timeout: 8))
+    }
+
+    private func addExplorer(_ name: String) {
+        tap("Añadir explorador")
+        let nickname = app.textFields.firstMatch
+        XCTAssertTrue(nickname.waitForExistence(timeout: 8))
+        nickname.tap()
+        nickname.typeText(name + "\n")
+        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 8))
+    }
+
+    private func tap(_ id: String) {
+        let element = app.descendants(matching: .any)[id].firstMatch
+        XCTAssertTrue(element.waitForExistence(timeout: 10), id)
+        if !element.isHittable {
+            let scroll = app.scrollViews.firstMatch
+            if scroll.exists {
+                for _ in 0..<4 where !element.isHittable {
+                    if element.frame.midY < scroll.frame.midY { scroll.swipeDown() } else { scroll.swipeUp() }
+                }
+            }
+        }
+        XCTAssertTrue(element.isHittable, id)
+        element.tap()
+    }
+
+    private func capture(_ name: String) {
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+}

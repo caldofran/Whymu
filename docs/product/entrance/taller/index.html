@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whymu · Taller</title>
+  <link rel="stylesheet" href="study.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffbd0a'/%3E%3Cpath d='M4 8l7 16 5-10 5 10 7-16' fill='none' stroke='%23193cae' stroke-width='5'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header>
+    <div class="brand" role="img" aria-label="Whymu"></div>
+    <nav>
+      <button id="compare" aria-pressed="false" data-en="Identities">Identidades</button>
+      <button id="scene" aria-pressed="true" data-en="3D dioramas">Dioramas 3D</button>
+    </nav>
+    <button id="lang" data-en="ES" lang="en">EN</button>
+  </header>
+  <main>
+    <section id="families" hidden>
+      <h1 data-en="Three ways to ask why">Tres formas de preguntar por qué</h1>
+      <div class="rows">
+        <button data-set="chispa"><img src="chispa.webp" alt="Whymu"><strong>Chispa →</strong></button>
+        <button data-set="pliegue"><img src="pliegue.webp" alt="Whymu"><strong>Pliegue →</strong></button>
+        <button data-set="lupa"><img src="lupa.webp" alt="Whymu"><strong>Lupa →</strong></button>
+      </div>
+    </section>
+    <section id="exhibits">
+      <h1><span class="friend" aria-hidden="true"></span><span data-en="What do you want to explore?">¿Qué quieres explorar?</span></h1>
+      <p class="hint" data-en="Drag to turn the models. Use the sliders to move the Moon and bend the arm.">Arrastra para girar los modelos. Mueve las barras para desplazar la Luna y doblar el brazo.</p>
+      <p id="fallback" hidden data-en="The 3D models require WebGL 2. You can still compare identities.">Los modelos 3D necesitan WebGL 2. Puedes seguir comparando identidades.</p>
+      <div class="models">
+        <article id="orbit">
+          <canvas tabindex="0" aria-label="Girar Órbita" aria-describedby="keys"></canvas>
+          <h2>Órbita</h2>
+          <label><span data-en="Moon">Luna</span><input type="range" min="0" max="100" value="0"></label>
+        </article>
+        <article id="arm">
+          <canvas tabindex="0" aria-label="Girar Anatomía" aria-describedby="keys"></canvas>
+          <h2 data-en="Anatomy">Anatomía</h2>
+          <label><span data-en="Elbow">Codo</span><input type="range" min="0" max="100" value="25"></label>
+        </article>
+      </div>
+      <div class="tools">
+        <button id="left" data-en="↶ Turn left">↶ Izquierda</button>
+        <button id="reset" data-en="Reset">Restablecer</button>
+        <button id="right" data-en="Turn right ↷">Derecha ↷</button>
+      </div>
+      <p id="keys" hidden data-en="Use the arrow keys to rotate.">Usa las flechas para girar.</p>
+    </section>
+  </main>
+  <footer>
+    <div class="choices">
+      <span class="icon" role="img" aria-label="Whymu"></span>
+      <label><span data-en="Logo">Logo</span><select id="logo"></select></label>
+      <label><span data-en="Icon">Icono</span><select id="icon"></select></label>
+      <label><span data-en="Guide">Guía</span><select id="guide"></select></label>
+    </div>
+    <small data-en="Design study · Illustrative toys, not to scale">Estudio de diseño · Juguetes ilustrativos sin escala</small>
+  </footer>
+  <script type="module" src="study.js"></script>
+</body>
+</html>

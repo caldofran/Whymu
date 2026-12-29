@@ -3,38 +3,44 @@ import SwiftUI
 @main
 struct WhymuApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    #if DEBUG
-        @State private var players = PlayerStore(
-            inMemory: ProcessInfo.processInfo.arguments.contains("-WhymuUITest"))
-        init() {
-            if ProcessInfo.processInfo.arguments.contains("-WhymuUITest") {
-                UserDefaults.standard.set(false, forKey: "english")
-            }
-        }
-    #else
-        @State private var players = PlayerStore()
-    #endif
+    @State private var players: PlayerStore
     @AppStorage("english") private var english = false
+    private let defaults: UserDefaults
+
+    init() {
+        var defaults = UserDefaults.standard
+        var inMemory = false
+        var storeURL: URL?
+        #if DEBUG
+            let process = ProcessInfo.processInfo
+            if process.arguments.contains("-WhymuUITest") {
+                let fixture = process.environment["WHYMU_UI_TEST_STORE"].flatMap(UUID.init(uuidString:))
+                let testSuite = "Whymu.UITests" + (fixture.map { "." + $0.uuidString } ?? "")
+                if let isolated = UserDefaults(suiteName: testSuite) {
+                    if let fixture {
+                        storeURL = FileManager.default.temporaryDirectory
+                            .appendingPathComponent("WhymuUITests-" + fixture.uuidString + ".store")
+                    } else {
+                        isolated.removePersistentDomain(forName: testSuite)
+                        inMemory = true
+                    }
+                    defaults = isolated
+                }
+            }
+        #endif
+        self.defaults = defaults
+        AppFeedback.configure(defaults: defaults)
+        _english = AppStorage(wrappedValue: false, "english", store: defaults)
+        _players = State(initialValue: PlayerStore(inMemory: inMemory, storeURL: storeURL, defaults: defaults))
+    }
 
     var body: some Scene {
         WindowGroup {
-            Explorer()
+            MuseumHost()
+                .defaultAppStorage(defaults)
                 .environment(players)
                 .environment(\.locale, Locale(identifier: english ? "en_GB" : "es_ES"))
-                .preferredColorScheme(.dark)
                 .fontDesign(.rounded)
-                .disabled(players.isLoading)
-                .accessibilityHidden(players.isLoading)
-                .overlay {
-                    if players.isLoading {
-                        ZStack {
-                            OrbitStyle.night.ignoresSafeArea()
-                            ProgressView(english ? "Loading explorers…" : "Cargando exploradores…")
-                                .foregroundStyle(.white)
-                                .tint(.white)
-                        }
-                    }
-                }
                 .task { await players.load() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { players.protectPendingSaves() }
@@ -43,9 +49,20 @@ struct WhymuApp: App {
     }
 }
 
-private enum Panel: String, Identifiable {
-    case objects, events, history, missions, profiles, settings, date
-    var id: String { rawValue }
+private enum Panel: Equatable, Identifiable {
+    case objects, events, history, missions(MissionHub.Entry), profiles, settings, date
+
+    var id: String {
+        switch self {
+        case .objects: "objects"
+        case .events: "events"
+        case .history: "history"
+        case .missions: "missions"
+        case .profiles: "profiles"
+        case .settings: "settings"
+        case .date: "date"
+        }
+    }
 }
 
 private enum Instrument: String, Identifiable {
@@ -53,8 +70,18 @@ private enum Instrument: String, Identifiable {
     var id: String { rawValue }
 }
 
+private enum ExplorerPresentation {
+    case panel, instrument, groundTrack
+}
+
 struct Explorer: View {
+    let entry: OrbitaEntry?
+    let entryHandled: (UUID) -> Void
+    let exit: () -> Void
+
     @Environment(PlayerStore.self) private var players
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("english") private var english = false
     @AppStorage("labels") private var labels = true
     @AppStorage("paths") private var paths = true
@@ -65,11 +92,18 @@ struct Explorer: View {
     @State private var selectedEvent: Double?
     @State private var panel: Panel?
     @State private var tool: Instrument?
+    @State private var showGroundTrack = false
+    @State private var pendingEntry: OrbitaEntry?
+    @State private var presented: ExplorerPresentation?
     @State private var model = false
     @State private var expanded = true
     @State private var zoom: Double = 1
     @State private var resetID = 0
     @State private var overhead = false
+    @State private var measuredHeaderHeight: CGFloat?
+    @State private var measuredClockHeight: CGFloat?
+    @FocusState private var returnHasKeyboardFocus: Bool
+    @AccessibilityFocusState private var returnFocused: Bool
     @Environment(\.scenePhase) private var phase
 
     private var data: Education { Catalog.shared.content(english) }
@@ -82,14 +116,16 @@ struct Explorer: View {
 
     var body: some View {
         GeometryReader { geo in
-            let wide = geo.size.width >= 760
+            let wide = geo.size.width >= 760 && !typeSize.isAccessibilitySize
             let sideCard = wide || (geo.size.width >= 610 && geo.size.height < 500)
             let padding: CGFloat = wide ? 20 : 10
-            let clockHeight: CGFloat = wide || geo.size.height < 500 ? 54 : 98
-            let barHeight: CGFloat = wide ? 64 : 105
+            let compactClock = !wide && geo.size.height >= 500
+            let clockHeight = measuredClockHeight ?? (compactClock ? 98 : 54)
+            let barHeight = measuredHeaderHeight ?? (wide ? 64 : 105)
             let cardWidth = min(350, geo.size.width * 0.42)
             let available = max(80, geo.size.height - barHeight - clockHeight - 4 * padding)
-            let cardHeight = !expanded ? 74 : sideCard ? available : min(available * 0.58, 340)
+            let cardHeight = !expanded ? (typeSize.isAccessibilitySize ? 115 : 74) :
+                sideCard ? available : min(available * (typeSize.isAccessibilitySize ? 0.8 : 0.58), 380)
             let insets = EdgeInsets(
                 top: barHeight + padding, leading: 0,
                 bottom: clockHeight + padding + (details && !sideCard ? cardHeight : 0),
@@ -97,9 +133,10 @@ struct Explorer: View {
             ZStack {
                 OrbitStyle.night.ignoresSafeArea()
                 // Give the tabletop preview or camera exclusive use of RealityKit.
-                if tool == nil { scene(insets) }
+                if tool == nil && presented != .instrument { scene(insets) }
                 VStack(spacing: padding) {
                     header(wide)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measuredHeaderHeight = $0 }
                     ZStack(alignment: sideCard ? .topTrailing : .bottom) {
                         Color.clear.allowsHitTesting(false)
                         if !showingISS {
@@ -111,10 +148,7 @@ struct Explorer: View {
                                 english: english, bodyID: focused, event: event,
                                 model: $model, expanded: $expanded, choose: select, replay: travel,
                                 events: { panel = showingISS ? .history : .events },
-                                missions: {
-                                    players.openISSQuiz()
-                                    panel = .missions
-                                },
+                                missions: { panel = .missions(.adventure(.ISS)) },
                                 liveISS: {
                                     clock.reset()
                                     select("ISS")
@@ -125,29 +159,37 @@ struct Explorer: View {
                         }
                     }
                     TimeControls(
-                        clock: clock, english: english, fine: showingISS, compact: clockHeight > 60,
+                        clock: clock, english: english, fine: showingISS, compact: compactClock,
                         pickDate: { panel = .date }, reset: now)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measuredClockHeight = $0 }
                 }.padding(padding)
             }
         }
         .background(OrbitStyle.night.ignoresSafeArea())
         .foregroundStyle(.white)
-        .sheet(item: $panel) { item in sheet(item) }
-        .fullScreenCover(item: $tool) { instrument in
-            switch instrument {
-            case .sky: SkyView(english: english)
-            case .tabletop: TabletopView(english: english)
-            }
+        .sheet(item: $panel, onDismiss: { resumeAfterPresentation(.panel) }) { item in
+            sheet(item).onAppear { presented = .panel }
         }
-        .onOpenURL { url in
-            if url.scheme == "orbita", url.host == "iss" {
-                tool = nil
-                clock.reset()
-                select("ISS")
+        .fullScreenCover(item: $tool, onDismiss: { resumeAfterPresentation(.instrument) }) { instrument in
+            Group {
+                switch instrument {
+                case .sky: SkyView(english: english)
+                case .tabletop: TabletopView(english: english)
+                }
             }
+            .onAppear { presented = .instrument }
+        }
+        .onChange(of: entry, initial: true) {
+            if let entry { receive(entry) }
+        }
+        .task {
+            guard entry == nil else { return }
+            await Task.yield()
+            returnHasKeyboardFocus = true
+            returnFocused = true
         }
         .onKeyPress(.escape) {
-            home()
+            back()
             return .handled
         }
         .onKeyPress("0") {
@@ -173,13 +215,17 @@ struct Explorer: View {
             if station {
                 StationView(
                     date: date, english: english, model: model, cameraInsets: insets, paths: paths,
+                    showMap: $showGroundTrack,
+                    onMapPresented: { presented = .groundTrack },
+                    onMapDismissed: { resumeAfterPresentation(.groundTrack) },
                     onShowModel: { model = true })
             } else {
                 SolarScene(
                     date: date, focus: focused, eventKind: selection?.kind, english: english,
                     labels: labels, paths: paths, proportional: proportional, zoom: zoom, resetID: resetID,
-                    overhead: overhead, showBelt: belt, cameraInsets: insets, eventDate: selection?.date,
-                    onExitFocus: home, onSelect: select)
+                    overhead: overhead, showBelt: belt, reduceMotion: reduceMotion,
+                    cameraInsets: insets, eventDate: selection?.date,
+                    onExitFocus: home, onBack: back, onSelect: select)
             }
         }
     }
@@ -193,7 +239,7 @@ struct Explorer: View {
                 panel = nil
                 clock.jump(date)
             }
-        case .missions: MissionHub(english: english, onExplore: { panel = nil })
+        case .missions(let entry): MissionHub(english: english, entry: entry, onExplore: { panel = nil })
         case .profiles: ProfilePicker(english: english)
         case .settings: OptionsView()
         }
@@ -201,53 +247,125 @@ struct Explorer: View {
 
     private func header(_ wide: Bool) -> some View {
         VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                Button(action: home) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "globe.americas.fill").foregroundStyle(OrbitStyle.aqua)
-                        Text("Órbita").fontWeight(.black)
-                    }.font(wide ? .title : .title2).minimumScaleFactor(0.7)
-                }.buttonStyle(.plain).accessibilityIdentifier("home")
-                Spacer(minLength: 0)
-                if wide {
-                    menu(true)
+            if typeSize.isAccessibilitySize {
+                HStack(spacing: 6) {
+                    museumReturn
+                    roomTitle(wide: false)
                     Spacer(minLength: 0)
                 }
-                HStack(spacing: 0) {
-                    Button {
-                        panel = .profiles
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(players.avatar).font(.title2)
-                            if !wide, let name = players.activeProfile?.name, !name.isEmpty {
-                                Text(name).font(.caption.bold()).minimumScaleFactor(0.8).frame(maxWidth: 88)
-                            }
-                        }.frame(minWidth: 44, minHeight: 44)
-                    }.accessibilityIdentifier("profiles")
-                        .accessibilityLabel(english ? "Explorer profiles" : "Perfiles de explorador")
-                        .accessibilityValue(players.activeName)
-                    Button(english ? "ES" : "EN") { english.toggle() }
-                        .font(.headline).frame(minWidth: 44, minHeight: 44).accessibilityIdentifier("language")
-                        .accessibilityLabel(english ? "Switch to Spanish" : "Cambiar a inglés")
-                    RoundKey(
-                        symbol: "slider.horizontal.3", label: english ? "View settings" : "Ajustes de vista"
-                    ) { panel = .settings }
-                    .accessibilityIdentifier("settings")
-                }.buttonStyle(.plain).padding(.horizontal, 4).orbitPanel()
+                HStack(spacing: 6) {
+                    accessibleMenu
+                    headerTools(showName: false)
+                }
+            } else {
+                HStack(spacing: 6) {
+                    museumReturn
+                    roomTitle(wide: wide)
+                    Spacer(minLength: 0)
+                    if wide {
+                        menu(true)
+                        Spacer(minLength: 0)
+                    }
+                    ViewThatFits(in: .horizontal) {
+                        headerTools(showName: true)
+                        headerTools(showName: false)
+                    }
+                }
+                if !wide { menu(false) }
             }
-            if !wide { menu(false) }
         }.lineLimit(1)
+    }
+
+    private var museumReturn: some View {
+        Button(action: exit) {
+            Label(english ? "Museum" : "Museo", systemImage: "chevron.left")
+                .font(.subheadline.bold())
+                .padding(.horizontal, 10)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                .orbitPanel(radius: 18)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("museum.return")
+        .accessibilityLabel(english ? "Return to the museum" : "Volver al museo")
+        .focusable(interactions: .activate)
+        .focused($returnHasKeyboardFocus)
+        .accessibilityFocused($returnFocused)
+        .keyboardShortcut("[", modifiers: .command)
+    }
+
+    private func roomTitle(wide: Bool) -> some View {
+        Button(action: home) {
+            HStack(spacing: 6) {
+                if wide { Image(systemName: "globe.americas.fill").foregroundStyle(OrbitStyle.aqua) }
+                Text("Órbita").fontWeight(.black)
+            }
+            .font(wide ? .title : .title2)
+            .minimumScaleFactor(0.7)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home")
+    }
+
+    private func headerTools(showName: Bool) -> some View {
+        HStack(spacing: 0) {
+            Button {
+                panel = .profiles
+            } label: {
+                HStack(spacing: 4) {
+                    Text(players.avatar).font(.title2)
+                    if showName, let name = players.activeProfile?.name, !name.isEmpty {
+                        Text(name).font(.caption.bold()).lineLimit(1).frame(maxWidth: 74)
+                    }
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("profiles")
+            .accessibilityLabel(english ? "Explorer profiles" : "Perfiles de explorador")
+            .accessibilityValue(players.activeName)
+            Button(english ? "ES" : "EN") { english.toggle() }
+                .font(.headline).frame(minWidth: 44, minHeight: 44)
+                .accessibilityIdentifier("language")
+                .accessibilityLabel(english ? "Switch to Spanish" : "Cambiar a inglés")
+            RoundKey(symbol: "slider.horizontal.3", label: english ? "View settings" : "Ajustes de vista") {
+                panel = .settings
+            }
+            .accessibilityIdentifier("settings")
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 4)
+        .orbitPanel()
     }
 
     private func menu(_ wide: Bool) -> some View {
         HStack(spacing: 0) {
             nav("square.grid.2x2.fill", english ? "Objects" : "Astros", "objects", wide) { panel = .objects }
             nav("calendar", english ? "Events" : "Eventos", "events", wide) { panel = .events }
-            nav("star.fill", english ? "Missions" : "Misiones", "missions", wide) { panel = .missions }
+            nav("star.fill", english ? "Missions" : "Misiones", "missions", wide) { panel = .missions(.overview) }
             nav("antenna.radiowaves.left.and.right", "ISS", "iss", wide) { select("ISS") }
             nav("moon.stars.fill", english ? "Sky" : "Cielo", "sky", wide) { tool = .sky }
             nav("arkit", english ? "AR" : "RA", "ar", wide) { tool = .tabletop }
         }.padding(4).orbitPanel(radius: 24)
+    }
+
+    private var accessibleMenu: some View {
+        Menu {
+            Button(english ? "Objects" : "Astros") { panel = .objects }.accessibilityIdentifier("objects")
+            Button(english ? "Events" : "Eventos") { panel = .events }.accessibilityIdentifier("events")
+            Button(english ? "Missions" : "Misiones") { panel = .missions(.overview) }.accessibilityIdentifier("missions")
+            Button("ISS") { select("ISS") }.accessibilityIdentifier("iss")
+            Button(english ? "Sky" : "Cielo") { tool = .sky }.accessibilityIdentifier("sky")
+            Button(english ? "Tabletop" : "Vista de mesa") { tool = .tabletop }.accessibilityIdentifier("ar")
+        } label: {
+            Label(english ? "Tools" : "Controles", systemImage: "square.grid.2x2")
+                .font(.headline)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .orbitPanel()
+        }
     }
 
     private func nav(
@@ -291,6 +409,38 @@ struct Explorer: View {
         selectedEvent = nil
         model = false
         reset()
+    }
+    private func back() {
+        if details { home() } else { exit() }
+    }
+    private func receive(_ request: OrbitaEntry) {
+        pendingEntry = request
+        panel = nil
+        tool = nil
+        showGroundTrack = false
+        openPendingEntry()
+    }
+    private func resumeAfterPresentation(_ presentation: ExplorerPresentation) {
+        if presented == presentation { presented = nil }
+        openPendingEntry()
+    }
+    private func openPendingEntry() {
+        guard presented == nil, let request = pendingEntry else { return }
+        pendingEntry = nil
+        switch request.action {
+        case .liveISS:
+            clock.reset()
+            select("ISS")
+        case .object(let id):
+            select(id)
+        case .adventure(let adventure):
+            panel = .missions(.adventure(adventure))
+        case .quests:
+            panel = .missions(.quests)
+        case .quest(let quest):
+            panel = .missions(.quest(quest))
+        }
+        entryHandled(request.id)
     }
     private func now() {
         if selectedEvent != nil {

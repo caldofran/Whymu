@@ -19,20 +19,26 @@ Each version links to the live work in GitHub. These are decision points, with n
 | [0.9 · Wider family pilot](https://github.com/caldofran/Whymu/milestone/7) | Review science, asset rights, privacy and accessibility before a wider TestFlight pilot. | Families outside the development household can start independently. Resolve blocking findings and document remaining risks. |
 | [1.0 · App Store decision](https://github.com/caldofran/Whymu/milestone/8) | Review the name, costs, possible pricing and support. Prepare bilingual store materials if release is approved. | Record a release or hold decision. Distribution requires explicit approval and a verified release candidate. |
 
-## Where to start
+## Museum prototype
 
-Four issues can start independently. The first two feed the [tappable prototype](https://github.com/caldofran/Whymu/issues/3). The other two address risks that could change the implementation.
+The [entrance study](entrance/README.md) led to touchable 3D dioramas and the Pliegue identity. The [bilingual prototype](entrance/pliegue/README.md) uses folded paper and wood in the lobby. Inside each room the material and lighting serve the observation. The guide is optional. The native review build opens the museum. The web client opens Órbita.
 
-| Start here | Bring back |
+The [review report for #7–25](review/README.md) tracks what can be tested locally. The two rooms share navigation and profiles. The body overview stays schematic pending the [physical performance check](anatomy/benchmark.md). The passport, Investigate and the Moon comparison are reversible experiments pending [family observations](review/family.md). Further anatomical assets and [distribution](review/release.md) remain on hold.
+
+| Issue | Decision or next check |
 | --- | --- |
-| [#1 · Compare museum entrances](https://github.com/caldofran/Whymu/issues/1) | Three routes into a room and back, with a recommendation. |
-| [#2 · Explore the visual identity](https://github.com/caldofran/Whymu/issues/2) | Two visual directions, each usable without a guide character. |
-| [#4 · Compare anatomical models](https://github.com/caldofran/Whymu/issues/4) | A sample we can legally prototype, a fallback and a cost comparison. |
-| [#8 · Protect existing progress](https://github.com/caldofran/Whymu/issues/8) | Synthetic profiles and repeatable upgrade checks. |
+| [#1 · Entrance](https://github.com/caldofran/Whymu/issues/1) | Chosen after comparing three routes. Tap the model or label once to enter. Return in one tap with focus restored. |
+| [#2 · Identity](https://github.com/caldofran/Whymu/issues/2) | Chosen after comparing Taller and Lumen, then [three Taller variants](entrance/taller/README.md). Use Pliegue, a folded-paper kingfisher, with optional [reactions](entrance/pliegue/README.md#reactions-to-discoveries). |
+| [#3 · Test the entrance on iPad](https://github.com/caldofran/Whymu/issues/3) | Prototype issue closed by request. The [first visit and M1 checks](entrance/pliegue/first-visit.md) on physical hardware remain pending. Record the observation and repeat result before claiming validation. |
+| [#4 · Compare anatomical models](https://github.com/caldofran/Whymu/issues/4) | [Arm sample and rights review](anatomy/README.md). Use eight BodyParts3D meshes for selection. Start with the three bones if necessary. No purchase proposed. |
+| [#5 · Prototype arm selection and layers](https://github.com/caldofran/Whymu/issues/5) | [AnatomyLab](anatomy/realitykit.md) isolates the right arm in RealityKit. Inspect bones, muscles and an illustrative surface using the model or the bilingual list. |
+| [#6 · Control elbow motion](https://github.com/caldofran/Whymu/issues/6) | [Elbow demonstration](anatomy/elbow.md) with one pose across layers, manual controls and slow replay. Specialist review of the axis and soft tissues remains open. |
+| [#7 · Measure performance](https://github.com/caldofran/Whymu/issues/7) | [Proposed limits and physical run](anatomy/benchmark.md). Keep simulator observations separate. |
+| [#8 · Protect existing progress](https://github.com/caldofran/Whymu/issues/8) | [Synthetic profiles and repeatable upgrade checks](upgrade.md). |
 
 ## Order of work
 
-1. Start the visual comparison and the model search in parallel. The entrance can use stand-in artwork. Anatomy research can use a standalone scene.
+1. Carry the chosen entrance into a physical first visit. Independently test the [arm sample](anatomy/README.md) in isolation before integrating either room.
 2. Use the [first iPad run](https://github.com/caldofran/Whymu/issues/7) to set a measurable performance budget. If an asset fails, retain the small arm experiment and revisit the asset choice before expanding it.
 3. Build the entrance around the working Órbita experience. Keep the app usable at every step. [Integrate Anatomy](https://github.com/caldofran/Whymu/issues/11) after both the interaction and room navigation work.
 4. [Evaluate the family trial](https://github.com/caldofran/Whymu/issues/16) before scaling up. Candidates for the next exhibit include the heart and circulation, breathing and digestion. Revisit the nervous system after testing the earlier exhibits.

@@ -1,7 +1,29 @@
 import Foundation
 
 public actor StationFeed {
-    public static let shared = StationFeed()
+    public static let shared: StationFeed = {
+        #if DEBUG
+            if hasOfflineTestFixture {
+                return StationFeed(
+                    now: { Date() },
+                    request: { _ in throw URLError(.notConnectedToInternet) },
+                    storage: Storage(read: { nil }, write: { _ in })
+                )
+            }
+        #endif
+        return StationFeed()
+    }()
+
+    /// Lets the UI test harness exercise a refresh with no network or cached elements.
+    public static var hasOfflineTestFixture: Bool {
+        #if DEBUG
+            let process = ProcessInfo.processInfo
+            return process.arguments.contains("-WhymuUITest")
+                && process.environment["WHYMU_UI_TEST_OFFLINE"] == "1"
+        #else
+            return false
+        #endif
+    }
 
     private static let refreshAge: TimeInterval = 36 * 3_600
     private static let updateInterval: TimeInterval = 4 * 3_600
