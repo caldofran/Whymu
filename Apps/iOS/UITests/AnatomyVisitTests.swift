@@ -199,6 +199,10 @@ final class AnatomyVisitTests: XCTestCase {
     private func tap(_ id: String) {
         let item = element(id)
         XCTAssertTrue(item.waitForExistence(timeout: 8), id)
+        // Atlas controls can be hittable while the model is still loading.
+        if !item.isEnabled {
+            XCTAssertTrue(item.wait(for: \.isEnabled, toEqual: true, timeout: 20), id)
+        }
         if !item.isHittable {
             let containingScroll = app.scrollViews.containing(.any, identifier: id).firstMatch
             let scroll = containingScroll.exists ? containingScroll : app.scrollViews.firstMatch
