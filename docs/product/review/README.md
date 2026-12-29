@@ -2,17 +2,25 @@
 
 [Run the app](../../native.md#build-the-native-app) · [Requirements](../product-requirements.md) · [Family protocol](family.md) · [Distribution review](release.md)
 
-**28 December 2026 · Internal simulator review.** Start the **Whymu** scheme. **Whymu Lab** opens the isolated arm. The web client opens Órbita. Keep the existing app identifier when installing over an Órbita test copy.
+**Internal simulator review.** Start the **Whymu** scheme. **AnatomyLab2** opens the standalone atlas and **AnatomyLab** opens the isolated arm. The web client opens Órbita. Keep the existing app identifier when installing over an Órbita test copy.
 
 ## Five things to try
 
 1. Tap **Pliegue**. Turn the bird into a sheet and fold it again. Hide the guide and enter a room by tapping its diorama. Use **Museo / Museum** to return.
 2. Choose a fictional explorer. Visit **Órbita → Astros / Objects → Saturno / Saturn**. Change time and return to the entrance. The astronomy clock belongs to this room.
-3. Open **Anatomía / Anatomy → Brazo derecho / Right arm**. Bend the elbow, hide muscles, then return to the body and reopen the arm. Check that the viewpoint and pose match. Only this part of the schematic opens a detailed model.
+3. Open **Anatomía / Anatomy**. Hide a layer, select a part and try the heart comparison. Open **Brazo derecho / Right arm**. Bend the elbow and hide muscles. Go back to the atlas, end the comparison and reopen the arm. Check each view recovers its own selection and layers.
 4. Pick **Explora / Explore**. Predict what will move. Compare two poses, pause the challenge and change language. Resume, ask for a clue and retry. Switch explorers to check whose explanation and pose are restored.
 5. In **Pasaporte / Passport**, reopen Saturn and the elbow. Predict how the same rock would feel on the Moon. Reset and try another prediction. Replaying a discovery should leave one entry.
 
-## Build and evidence
+## Atlas integration · 29 December 2026
+
+The [Whymu visit tests](../../../Apps/iOS/UITests/AnatomyVisitTests.swift) cover both orientations, profile changes, language changes and a return from the arm during a heart comparison. The [passport test](../../../Apps/iOS/UITests/PassportUITests.swift) reopens the arm at 60° and returns to the atlas. All 15 focused unit and UI checks passed on the 10th-generation iPad simulator running 27.3. The portrait navigation check also passed on the iPhone 17e simulator. The unsigned Release app contained one copy each of the atlas, its manifest, the arm and the shared catalogue.
+
+On a physical iPad, compare the [standalone viewer](../anatomy/lab2.md) with the same layers in Whymu. Check loading time, memory after repeated switches to the arm, touch selection and keyboard focus.
+
+## Build and evidence from 28 December
+
+The results below predate the [integrated atlas](../anatomy/visit.md). Use the current visit above to check the new build.
 
 Working tree based on `8ee113e`, Xcode 27.3 (27C47), Whymu 1.0.0 (1), `org.caldofran.Orbita`. These version fields are inherited from the project. Identify this review by the build and resources together. Repeat the checks against a pinned revision before sharing an installation.
 

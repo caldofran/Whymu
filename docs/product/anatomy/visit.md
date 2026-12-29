@@ -1,8 +1,12 @@
 # Visit Anatomy in Whymu
 
-The Whymu entrance leads to a body schematic. Drag to turn it and pinch to zoom. The buttons offer the same adjustments. Tap the highlighted right arm on the drawing or choose **Right arm**. The drawing is an original Whymu orientation aid. Only the right arm opens a detailed model. The isolated **AnatomyLab** scheme still opens directly on the same arm model. [Right-arm asset and credits](README.md) · [RealityKit study](realitykit.md)
+Choose **Anatomía / Anatomy** at the museum entrance. Drag to turn the body, pinch to zoom and move two fingers together to pan. Tap a visible part or choose it by name. Switch the skeleton, muscles, organs and blood vessels on and off. Move closer to a part or isolate it. The [atlas](lab2.md) uses 37 selectable groups. Some include both sides of the body. The model shows selected structures of an adult and omits skin and lung tissue. See [coverage and limitations](lab2-science.md).
 
-In the arm, select a visible structure on the model or in the list. Switch layers and compare the same elbow angle. The observation beside the structure list describes the current pose and visible bones. VoiceOver can read the same observation on the model. Use playback and pause, or step through the movement with the slider and buttons. Reduce Motion offers still poses. The body button returns to the schematic. Reopening the arm during a visit restores the layers, selection, pose, and viewpoint for the active explorer. The angle and depth also survive leaving the room or relaunching Whymu. Layers, viewpoint, and unfinished challenges are visit state.
+Try **¿Dónde está el corazón? / Where is the heart?** Compare the same chest view with the skeleton visible and hidden. End the comparison to restore the earlier view. This is free exploration. Only the elbow challenge earns an Anatomy discovery in the passport.
+
+Choose **Brazo derecho / Right arm** to open the moving model. The atlas stays in its original pose. The two scenes share a language and explorer, and each keeps its own layers, selection and camera. The arm has a separate illustrative cover. [Right-arm asset and credits](README.md) · [RealityKit study](realitykit.md)
+
+In the arm, select a visible structure on the model or in the list. Switch layers and compare the same elbow angle. The observation beside the structure list describes the current pose and visible bones. VoiceOver can read the same observation on the model. Use playback and pause, or step through the movement with the slider and buttons. Reduce Motion offers still poses. Choose **Volver al atlas / Back to the atlas** to resume the body view, including an active heart comparison. Reopening the arm during a visit restores the layers, selection, pose, and viewpoint for the active explorer. The angle and depth also survive leaving the room or relaunching Whymu. Layers, viewpoint, and unfinished challenges are visit state.
 
 ## One movement, three depths
 
@@ -30,6 +34,6 @@ Anatomy specialist sign-off, the family trial, and distribution review are pendi
 
 ## Engineering checks
 
-Use the [native verification commands](../../native.md#verification) for the Whymu and AnatomyLab schemes. Native tests exercise the real bundle asset, hidden-layer picking, zoom limits, angle and layer restoration after an arm visit, and the pause, compare, retry and finish steps. The Node tests check matching bilingual IDs and the generated catalog.
+Use the [native verification commands](../../native.md#verification) for the Whymu, AnatomyLab2 and AnatomyLab schemes. Whymu opens both models from the museum. AnatomyLab2 opens just the atlas and AnatomyLab opens just the arm. Native tests exercise both bundled models, hidden-layer picking, zoom limits, profile changes, the return from the arm, passport credit, and the pause, compare, retry and finish steps. The Node tests check matching bilingual IDs and the generated catalog.
 
 In Instruments, filter the Points of Interest track to subsystem `org.caldofran.Whymu`, category `Anatomy`. **Decode arm asset**, **Build arm viewport**, and **Update arm pose** mark decode, initial renderer creation, and CPU work from a changed pose. Use rendering frame timing and memory instruments for GPU frame delivery and process memory. Measure thermal behaviour on the target iPad. A simulator can validate the visit flow and diagnostic capture. Hardware validation is pending. [Performance issue #7](https://github.com/caldofran/Whymu/issues/7)

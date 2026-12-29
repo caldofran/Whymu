@@ -42,7 +42,9 @@ final class PassportUITests: XCTestCase {
         tap("museum.passport")
         expectCount("2 discoveries")
         tap("passport.anatomy.elbow")
-        XCTAssertTrue(element("motion.angle").waitForExistence(timeout: 8))
+        XCTAssertTrue(element("motion.angle").wait(for: \.label, toEqual: "60°", timeout: 8))
+        tap("anatomy.body.return")
+        XCTAssertTrue(element("lab.scene").wait(for: \.label, toEqual: "3D body model", timeout: 20))
         tap("museum.return")
 
         addExplorer("Rio7", english: true)

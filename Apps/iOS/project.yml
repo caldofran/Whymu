@@ -94,6 +94,8 @@ targets:
       - path: App
       - path: AnatomyLab
         excludes: [AnatomyLabApp.swift]
+      - path: AnatomyLab2
+        excludes: [AtlasApp.swift, Assets.xcassets]
       - path: ../../public/sky.webp
       - path: ../../public/licenses.txt
       - path: ../../src/cities.json

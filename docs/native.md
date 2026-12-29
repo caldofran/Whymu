@@ -28,14 +28,14 @@ Use an Apple Developer Program team and enable iCloud key-value storage for the 
 
 ## First flight
 
-Select **AnatomyLab2** to run [AnatomyLab 2.0](product/anatomy/lab2.md), the independent head-to-foot viewer. Select a team for that target alone for physical installation. It contains its own model and has no dependency on the museum or widget.
+Select **AnatomyLab2** to run [AnatomyLab 2.0](product/anatomy/lab2.md), the independent head-to-foot viewer. Select a team for that target alone for physical installation. It shares the atlas, model and controls with Whymu. It has its own language preference and runs independently of the museum and widget.
 
 For the isolated [right-arm study](product/anatomy/realitykit.md), select the **AnatomyLab** scheme after generating the project. It shares the arm model and controls with Whymu and has its own app identity and tests. Run the same simulator checks below with `-scheme AnatomyLab` when changing the study.
 
 Select **Whymu** for the [two-room review](product/review/README.md). Keep the existing bundle identifiers and signing team when updating an installation. The app uses the original [profile keys and storage](product/upgrade.md). The `orbita://iss` widget route goes directly to Órbita.
 
 - From the entrance, tap a model or its label. **Museum** returns from either room. Turn the guide on to open Pliegue's folding demonstration. The language and explorer controls are available across rooms.
-- In [Anatomy](product/anatomy/visit.md), choose the right arm on the diagram or by name. Compare two positions using the slider or buttons. Change layers, ask for a spoken explanation or try the optional challenge.
+- In [Anatomy](product/anatomy/visit.md), turn the body and switch between skeleton, muscles, organs and blood vessels. Locate the heart, then choose **Right arm**. Bend the elbow, listen to an explanation or try the optional challenge. Return to the atlas to continue your comparison.
 - In **Passport**, revisit a planet, a medal or the elbow and try the [Earth and Moon comparison](product/experiment.md). Each explorer has separate discoveries and explanation preferences.
 
 ### Inside Órbita
@@ -54,7 +54,7 @@ Select **Whymu** for the [two-room review](product/review/README.md). Keep the e
 | --- | --- |
 | App state, navigation, clock and details | [WhymuApp.swift](../Apps/iOS/App/WhymuApp.swift), [Clock.swift](../Apps/iOS/App/Clock.swift), [Details.swift](../Apps/iOS/App/Details.swift) |
 | Entrance, routing, Pliegue and passport | [Museum](../Apps/iOS/App/Museum) and [Passport](../Apps/iOS/App/Passport) |
-| Anatomy and shared lessons | [Room](../Apps/iOS/App/Anatomy), [arm renderer](../Apps/iOS/AnatomyLab), [anatomy content](../src/anatomy.ts) and [experiment](../src/experiment.ts) |
+| Anatomy and shared lessons | [Room](../Apps/iOS/App/Anatomy), [body atlas](../Apps/iOS/AnatomyLab2), [arm renderer](../Apps/iOS/AnatomyLab), [anatomy content](../src/anatomy.ts) and [experiment](../src/experiment.ts) |
 | Positions, rotation, orbits and sky coordinates | [AstronomyKit](../Packages/AstronomyKit/README.md) and [Scene](../Apps/iOS/App/Scene) |
 | ISS propagation, providers, model and ground track | [SpaceStationKit](../Packages/SpaceStationKit/README.md), [Station](../Apps/iOS/App/Station) and [Widget](../Apps/iOS/Widget) |
 | Profiles and quests | [Games](../Apps/iOS/App/Games) |
@@ -83,7 +83,7 @@ xcodebuild test -project Apps/iOS/Whymu.xcodeproj -scheme Whymu \
   -parallel-testing-enabled NO
 ```
 
-Repeat with an iPhone destination. Unit tests cover the clock, assets, upgrades, profiles, missions, passport and anatomy. Most UI tests use an in-memory profile store. Cold launches use a temporary SwiftData store and defaults isolated by a test UUID. The UI suites exercise both rooms, the guide, explanation depth, quests, passport, sky, tabletop, events, station views and the widget URL. Inspect the screenshots in Xcode's test report to check the rendered scene behind the labels. Package tests compare astronomical calculations with reference data and exercise provider fallback using simulated responses.
+Repeat with an iPhone destination. When changing the shared atlas, also run the [AnatomyLab2 checks](product/anatomy/lab2.md#verification). Unit tests cover the clock, assets, upgrades, profiles, missions, passport and anatomy. Most UI tests use an in-memory profile store. Cold launches use a temporary SwiftData store and defaults isolated by a test UUID. The UI suites exercise both rooms, the guide, explanation depth, quests, passport, sky, tabletop, events, station views and the widget URL. Inspect the screenshots in Xcode's test report to check the rendered scene behind the labels. Package tests compare astronomical calculations with reference data and exercise provider fallback using simulated responses.
 
 To check a device build without installing or signing it, run the following command.
 

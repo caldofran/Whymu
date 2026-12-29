@@ -2,7 +2,9 @@
 
 [#7](https://github.com/caldofran/Whymu/issues/7) · [T2](../product-requirements.md#acceptance-checks) · [Family build](../review/README.md)
 
-**Decision for the simulator review** — Keep the [eight source meshes and one illustrative shell](realitykit.md#reproduce-the-bundled-asset) for interaction checks. Use a lightweight schematic to locate the arm. Defer a detailed body, further paid models and external testing. The asset cost is USD 0. No budget for rigging or independent review has been agreed. Keep the [attribution and packaging conditions](README.md#credit-and-release-checks-for-the-selected-sample) with the model.
+**Original arm review** — Keep the [eight source meshes and one illustrative shell](realitykit.md#reproduce-the-bundled-asset) for interaction checks. Use a lightweight schematic to locate the arm. Defer a detailed body, further paid models and external testing. The asset cost is USD 0. No budget for rigging or independent review has been agreed. Keep the [attribution and packaging conditions](README.md#credit-and-release-checks-for-the-selected-sample) with the model.
+
+The integrated [Whymu visit](visit.md) now uses the [3D atlas](lab2.md) in place of the schematic. Measure initial load, all four layers and repeated switches between the body and the moving arm separately. The arm measurements below cover only the smaller model.
 
 The [motion review](elbow.md) records a fixed hinge, approximate attachment paths, missing anatomy and residual overlaps. An anatomy specialist still needs to check both views, three poses, diagrams, spoken text and the two languages. Record role, date, revision, corrections and repeat result. A fast incorrect movement fails the trial.
 

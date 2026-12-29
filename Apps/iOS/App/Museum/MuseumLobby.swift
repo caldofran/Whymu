@@ -169,7 +169,7 @@ struct MuseumLobby: View {
         let isOrbit = room == .orbita
         let question = isOrbit
             ? (english ? "Where will the Moon go?" : "¿Adónde irá la Luna?")
-            : (english ? "How does your arm bend?" : "¿Cómo se dobla tu brazo?")
+            : (english ? "What’s inside your body?" : "¿Qué hay dentro de tu cuerpo?")
         return Button {
             AppFeedback.tap()
             openRoom(room)

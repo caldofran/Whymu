@@ -1,3 +1,4 @@
+import RealityKit
 import XCTest
 @testable import Whymu
 
@@ -54,6 +55,27 @@ final class AnatomyTests: XCTestCase {
         XCTAssertNil(hit())
     }
 
+    @MainActor
+    func testWhymuBundleIncludesAtlasManifestAndModel() async throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "Atlas", withExtension: "usdz"))
+        let model = try await Entity(contentsOf: url)
+        let catalog = AtlasPart.all
+        let heart = try XCTUnwrap(AtlasPart.byID["heart"])
+        XCTAssertEqual(heart.layer, .organs)
+        XCTAssertEqual(heart.title(false), "Corazón · paredes")
+        XCTAssertEqual(heart.title(true), "Heart walls")
+
+        for layer in AtlasLayer.allCases {
+            let group = try XCTUnwrap(model.findEntity(named: layer.rawValue), layer.rawValue)
+            let parts = catalog.filter { $0.layer == layer }
+            XCTAssertFalse(parts.isEmpty, layer.rawValue)
+            for part in parts {
+                let entity = try XCTUnwrap(group.findEntity(named: part.id), part.id)
+                XCTAssertNotNil(entity.components[ModelComponent.self], part.id)
+            }
+        }
+    }
+
     func testZoomClampsInBothDirections() {
         var arm = ArmState()
         arm.zoom = 20
@@ -64,6 +86,9 @@ final class AnatomyTests: XCTestCase {
 
     func testCleanDraftUsesIncomingAngleWithoutRepublishingIt() {
         var draft = AnatomyDraft(angle: 20)
+        draft.atlas.toggle(.muscles)
+        draft.atlas.focus("heart")
+        let atlas = draft.atlas
         draft.arm.showBones()
         draft.arm.yaw = 0.8
         draft.arm.select(.radius)
@@ -72,6 +97,7 @@ final class AnatomyTests: XCTestCase {
         draft.receiveSavedAngle(60)
 
         XCTAssertNil(draft.pendingAngle)
+        XCTAssertEqual(draft.atlas, atlas)
         XCTAssertEqual(draft.arm.flexion, 60)
         XCTAssertEqual(draft.arm.layers, [.bones])
         XCTAssertEqual(draft.arm.yaw, 0.8)

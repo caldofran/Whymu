@@ -23,7 +23,7 @@ Each version links to the live work in GitHub. These are decision points, with n
 
 The [entrance study](entrance/README.md) led to touchable 3D dioramas and the Pliegue identity. The [bilingual prototype](entrance/pliegue/README.md) uses folded paper and wood in the lobby. Inside each room the material and lighting serve the observation. The guide is optional. The native review build opens the museum. The web client opens Órbita.
 
-The [review report for #7–25](review/README.md) tracks what can be tested locally. The two rooms share navigation and profiles. The body overview stays schematic pending the [physical performance check](anatomy/benchmark.md). The passport, Investigate and the Moon comparison are reversible experiments pending [family observations](review/family.md). Further anatomical assets and [distribution](review/release.md) remain on hold.
+The [review report for #7–25](review/README.md) tracks what can be tested locally. The two rooms share navigation and profiles. The [body atlas](anatomy/lab2.md) and moving arm now share a [room](anatomy/visit.md). Both still need a [physical performance check](anatomy/benchmark.md) in Whymu. The passport, Investigate and the Moon comparison are reversible experiments pending [family observations](review/family.md). Further anatomical assets and [distribution](review/release.md) remain on hold.
 
 | Issue | Decision or next check |
 | --- | --- |

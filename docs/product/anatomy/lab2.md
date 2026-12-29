@@ -1,6 +1,6 @@
 # AnatomyLab 2.0 on iPad
 
-The **AnatomyLab2** scheme installs a separate SwiftUI and RealityKit app. Its Home Screen name is **AnatomyLab 2.0**. Its bundle ID ends in `.AnatomyLab2`. The [original arm lab](realitykit.md) and [Whymu](visit.md) retain their own models, launch routes and saved data. The new lab keeps the language locally and starts each launch with a fresh view. It needs no account, camera or network. The optional source links open websites.
+The **AnatomyLab2** scheme installs a separate SwiftUI and RealityKit app. Its Home Screen name is **AnatomyLab 2.0**. Its bundle ID ends in `.AnatomyLab2`. [Whymu](visit.md) uses the same atlas and opens the [moving right arm](realitykit.md) from it. The standalone viewer has its own launch route and saved data. The new lab keeps the language locally and starts each launch with a fresh view. It needs no account, camera or network. The optional source links open websites.
 
 ## Run the app
 

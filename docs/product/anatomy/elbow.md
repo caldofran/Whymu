@@ -4,7 +4,7 @@
 
 ## Try the movement
 
-Use the **AnatomyLab** scheme in Xcode. The study opens directly on the right arm. Entering from the full body belongs to [#11](https://github.com/caldofran/Whymu/issues/11).
+Use the **AnatomyLab** scheme in Xcode. The study opens directly on the right arm. To enter from the full body, open [Anatomy in Whymu](visit.md) and choose **Right arm**.
 
 | Español | English |
 | --- | --- |

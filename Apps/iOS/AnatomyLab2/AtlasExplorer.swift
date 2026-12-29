@@ -11,6 +11,9 @@ private enum AtlasPalette {
     static let mint = Color(red: 170 / 255, green: 234 / 255, blue: 209 / 255)
     static let teal = Color(red: 19 / 255, green: 98 / 255, blue: 84 / 255)
     static let paleMint = Color(red: 231 / 255, green: 246 / 255, blue: 238 / 255)
+    static let wall = Color(red: 0.98, green: 0.95, blue: 0.89)
+    static let clay = Color(red: 0.97, green: 0.88, blue: 0.79)
+    static let sand = Color(red: 0.84, green: 0.77, blue: 0.64)
 }
 
 private enum AtlasSheet: String, Identifiable {
@@ -27,14 +30,21 @@ private enum AtlasLoadPhase {
 }
 
 struct AtlasExplorer: View {
-    @AppStorage("anatomyLab2.english") private var english = false
-    @State private var state = AtlasState()
+    @Binding var english: Bool
+    @Binding var state: AtlasState
+    var onExit: (() -> Void)?
+    var onProfiles: (() -> Void)?
+    var onOpenArm: (() -> Void)?
+
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: AtlasSheet?
     @State private var phase: AtlasLoadPhase = .loading
     @State private var sceneAttempt = 0
     @State private var expanded = false
     @ScaledMetric(relativeTo: .largeTitle) private var titleSize = 34.0
     @ScaledMetric(relativeTo: .title2) private var compactTitleSize = 23.0
+
+    private var inMuseum: Bool { onExit != nil || onProfiles != nil || onOpenArm != nil }
 
     var body: some View {
         GeometryReader { geometry in
@@ -45,9 +55,17 @@ struct AtlasExplorer: View {
 
             VStack(spacing: broad ? 16 : 10) {
                 if !expanded {
-                    header(broad: broad)
+                    if inMuseum {
+                        museumNavigation(showLabels: broad && !typeSize.isAccessibilitySize)
+                    } else {
+                        labHeader(broad: broad)
+                    }
                 }
-                layout(size: size, inset: inset, sideBySide: sideBySide)
+                if inMuseum {
+                    museumLayout(size: size, sideBySide: sideBySide)
+                } else {
+                    layout(size: size, inset: inset, sideBySide: sideBySide)
+                }
             }
             .padding(.horizontal, inset)
             .padding(.top, broad ? 10 : 4)
@@ -55,7 +73,23 @@ struct AtlasExplorer: View {
         }
         .foregroundStyle(AtlasPalette.ink)
         .tint(AtlasPalette.teal)
-        .background(AtlasPalette.canvas.ignoresSafeArea())
+        .background {
+            if inMuseum {
+                LinearGradient(colors: [AtlasPalette.paper, AtlasPalette.wall], startPoint: .topLeading,
+                               endPoint: .bottomTrailing)
+                    .ignoresSafeArea()
+            } else {
+                AtlasPalette.canvas.ignoresSafeArea()
+            }
+        }
+        .background(alignment: .topLeading) {
+            if !expanded, sheet == nil, let onExit {
+                Button(action: onExit) { Color.clear.frame(width: 0, height: 0) }
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
+        }
         .environment(\.locale, Locale(identifier: english ? "en" : "es"))
         .sheet(item: $sheet) { destination in
             switch destination {
@@ -99,7 +133,117 @@ struct AtlasExplorer: View {
         }
     }
 
-    private func header(broad: Bool) -> some View {
+    private func museumLayout(size: CGSize, sideBySide: Bool) -> some View {
+        GeometryReader { available in
+            if typeSize.isAccessibilitySize || (size.height < 500 && !sideBySide) {
+                let viewportHeight = available.size.height
+                let stageHeight = min(max(330, viewportHeight * 0.55), max(180, viewportHeight - 60))
+                ScrollView {
+                    VStack(spacing: 12) {
+                        if !expanded { museumIntroduction(wide: false) }
+                        stage(showTag: expanded)
+                            .frame(height: expanded ? viewportHeight : stageHeight)
+                        if !expanded { inspector(columns: false, scrolling: false) }
+                    }
+                }
+                .scrollDisabled(expanded)
+            } else {
+                VStack(spacing: 12) {
+                    if !expanded { museumIntroduction(wide: size.width >= 670) }
+                    GeometryReader { content in
+                        layout(size: content.size, inset: 0, sideBySide: sideBySide)
+                    }
+                }
+            }
+        }
+    }
+
+    private func museumNavigation(showLabels: Bool) -> some View {
+        HStack(spacing: 8) {
+            if let onExit {
+                controlButton("door.left.hand.open", title: copy("Museo", "Museum"),
+                              showTitle: !typeSize.isAccessibilitySize, action: onExit)
+                    .accessibilityLabel(copy("Volver a la entrada", "Return to the entrance"))
+                    .accessibilityIdentifier("museum.return")
+                    .keyboardShortcut("[", modifiers: .command)
+            }
+            Spacer(minLength: 0)
+            if let onProfiles {
+                controlButton("person.crop.circle", title: copy("Perfiles", "Profiles"), showTitle: showLabels,
+                              action: onProfiles)
+                    .accessibilityLabel(copy("Perfiles de explorador", "Explorer profiles"))
+                    .accessibilityIdentifier("profiles")
+            }
+            languageButton
+            infoButton(showTitle: showLabels)
+        }
+    }
+
+    private func museumIntroduction(wide: Bool) -> some View {
+        let layout = wide ? AnyLayout(HStackLayout(spacing: 16)) :
+            AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+
+        return layout {
+            HStack(spacing: 12) {
+                Image(systemName: "figure.stand")
+                    .font(.title2.weight(.semibold))
+                    .frame(width: 46, height: 46)
+                    .background(AtlasPalette.mint, in: .rect(cornerRadius: 13))
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(copy("Anatomía", "Anatomy"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AtlasPalette.teal)
+                    Text(copy("Atlas del cuerpo", "Body atlas"))
+                        .font(.custom("Georgia-Bold", size: wide ? 34 : 27, relativeTo: .largeTitle))
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let onOpenArm {
+                armButton(action: onOpenArm)
+                    .frame(maxWidth: wide ? 345 : .infinity)
+            }
+        }
+    }
+
+    private func armButton(action: @escaping () -> Void) -> some View {
+        let title = copy("Brazo derecho", "Right arm")
+        let note = copy("Dobla el codo y prueba el reto.", "Bend the elbow and try the challenge.")
+
+        return Button(action: action) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline.weight(.bold))
+                    Text(note).font(.subheadline).foregroundStyle(AtlasPalette.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.right")
+                    .font(.headline.weight(.semibold))
+                    .frame(width: 40, height: 40)
+                    .background(AtlasPalette.paper, in: Circle())
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(AtlasPalette.clay, in: .rect(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16).strokeBorder(AtlasPalette.sand)
+                    .allowsHitTesting(false)
+            }
+            .contentShape(.rect(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityHint(note)
+        .accessibilityIdentifier("anatomy.arm.open")
+    }
+
+    private func labHeader(broad: Bool) -> some View {
         HStack(spacing: broad ? 13 : 9) {
             Image(systemName: "figure.stand")
                 .font(.system(size: broad ? 25 : 21, weight: .semibold))
@@ -122,42 +266,53 @@ struct AtlasExplorer: View {
 
             Spacer(minLength: 0)
 
-            Button { english.toggle() } label: {
-                Text(english ? "ES" : "EN")
-                    .font(.system(.subheadline, design: .rounded, weight: .heavy))
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(copy("Cambiar a inglés", "Switch to Spanish"))
-            .accessibilityIdentifier("lab.language")
-            .background(AtlasPalette.paper, in: RoundedRectangle(cornerRadius: 13))
-            .overlay {
-                RoundedRectangle(cornerRadius: 13).strokeBorder(AtlasPalette.line)
-                    .allowsHitTesting(false)
-            }
-
-            Button { sheet = .info } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "info.circle")
-                        .font(.system(size: 19, weight: .semibold))
-                    if broad {
-                        Text(copy("Sobre el modelo", "About the model"))
-                            .font(.system(.subheadline, design: .rounded, weight: .bold))
-                    }
-                }
-                .padding(.horizontal, broad ? 13 : 0)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(AtlasPalette.paper, in: RoundedRectangle(cornerRadius: 13))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 13).strokeBorder(AtlasPalette.line)
-                        .allowsHitTesting(false)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(copy("Sobre el modelo", "About the model"))
-            .accessibilityIdentifier("lab.info")
+            languageButton
+            infoButton(showTitle: broad)
         }
         .frame(minHeight: 44)
+    }
+
+    private var languageButton: some View {
+        Button { english.toggle() } label: {
+            Text(english ? "ES" : "EN")
+                .font(.system(.subheadline, design: .rounded, weight: .heavy))
+                .modifier(AtlasHeaderControl(inMuseum: inMuseum))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(copy("Cambiar a inglés", "Switch to Spanish"))
+        .accessibilityIdentifier(inMuseum ? "language" : "lab.language")
+    }
+
+    private func infoButton(showTitle: Bool) -> some View {
+        controlButton("info.circle", title: copy("Sobre el modelo", "About the model"), showTitle: showTitle) {
+            sheet = .info
+        }
+        .accessibilityLabel(copy("Sobre el modelo", "About the model"))
+        .accessibilityIdentifier("lab.info")
+    }
+
+    private func controlButton(
+        _ icon: String, title: String, showTitle: Bool, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            let symbol = Image(systemName: icon)
+                .font(.system(size: 19, weight: .semibold))
+            Group {
+                if showTitle {
+                    ViewThatFits(in: .horizontal) {
+                        Label(title, systemImage: icon)
+                            .font(.system(.subheadline, design: .rounded, weight: .bold))
+                            .fixedSize()
+                            .padding(.horizontal, 13)
+                        symbol
+                    }
+                } else {
+                    symbol
+                }
+            }
+            .modifier(AtlasHeaderControl(inMuseum: inMuseum))
+        }
+        .buttonStyle(.plain)
     }
 
     private func stage(showTag: Bool) -> some View {
@@ -199,7 +354,7 @@ struct AtlasExplorer: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                if phase == .ready {
+                if expanded || phase == .ready {
                     expansionButton
                         .padding(12)
                 }
@@ -320,7 +475,7 @@ struct AtlasExplorer: View {
     }
 
     private var cameraDock: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 2) {
             cameraButton("rotate.left", copy("Girar a la izquierda", "Turn left"), "left", .leftArrow) {
                 state.yaw -= .pi / 8
             }
@@ -382,25 +537,13 @@ struct AtlasExplorer: View {
         .help(label)
     }
 
-    private func inspector(columns: Bool) -> some View {
-        ScrollView {
-            Group {
-                if columns {
-                    HStack(alignment: .top, spacing: 18) {
-                        layerControls
-                            .frame(maxWidth: .infinity)
-                        explorationControls
-                            .frame(maxWidth: .infinity)
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 16) {
-                        layerControls
-                        explorationControls
-                    }
-                }
+    private func inspector(columns: Bool, scrolling: Bool = true) -> some View {
+        Group {
+            if scrolling {
+                ScrollView { inspectorContent(columns: columns) }
+            } else {
+                inspectorContent(columns: columns)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(AtlasPalette.paper, in: RoundedRectangle(cornerRadius: 24))
         .clipShape(RoundedRectangle(cornerRadius: 24))
@@ -408,6 +551,18 @@ struct AtlasExplorer: View {
             RoundedRectangle(cornerRadius: 24).strokeBorder(AtlasPalette.line)
                 .allowsHitTesting(false)
         }
+    }
+
+    private func inspectorContent(columns: Bool) -> some View {
+        let layout = columns ? AnyLayout(HStackLayout(alignment: .top, spacing: 18)) :
+            AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+
+        return layout {
+            layerControls.frame(maxWidth: .infinity, alignment: .leading)
+            explorationControls.frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var layerControls: some View {
@@ -704,6 +859,10 @@ struct AtlasExplorer: View {
                         "Usa ← y → para girar, + y − para acercar o alejar y R para restablecer el modelo. Pulsa F para ampliar la vista y Esc para volver.",
                         "Use ← and → to turn, + and − to zoom, and R to reset the model. Press F for full screen and Esc to return."
                     ))
+                    if onExit != nil {
+                        Text(copy("Desde el atlas, pulsa Esc o ⌘[ para volver a la entrada.",
+                                  "From the atlas, press Esc or ⌘[ to return to the entrance."))
+                    }
                     Divider()
                     sectionTitle(copy("Créditos", "Credits"))
                     Text("BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International")
@@ -730,8 +889,27 @@ struct AtlasExplorer: View {
     private var sheetToolbar: some ToolbarContent {
         ToolbarItem(placement: .confirmationAction) {
             Button(copy("Listo", "Done")) { sheet = nil }
+                .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("lab.done")
         }
+    }
+}
+
+private struct AtlasHeaderControl: ViewModifier {
+    let inMuseum: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: inMuseum ? 22 : 13)
+
+        content
+            .padding(.horizontal, 4)
+            .frame(minWidth: 44, minHeight: 44)
+            .background(AtlasPalette.paper, in: shape)
+            .overlay {
+                shape.strokeBorder(inMuseum ? AtlasPalette.sand : AtlasPalette.line)
+                    .allowsHitTesting(false)
+            }
+            .contentShape(shape)
     }
 }
 
