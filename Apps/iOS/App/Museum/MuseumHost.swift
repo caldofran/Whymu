@@ -57,22 +57,26 @@ struct MuseumHost: View {
     var body: some View {
         Group {
             if players.isLoading {
-                ZStack {
-                    MuseumStyle.wall.ignoresSafeArea()
-                    if showLoadingProgress {
-                        ProgressView(english ? "Loading explorers…" : "Cargando exploradores…")
-                            .tint(MuseumStyle.ink)
-                            .foregroundStyle(MuseumStyle.ink)
+                PlieguePaper()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(MuseumStyle.wall)
+                    .ignoresSafeArea()
+                    .overlay(alignment: .bottom) {
+                        if showLoadingProgress {
+                            ProgressView(english ? "Loading explorers…" : "Cargando exploradores…")
+                                .tint(MuseumStyle.ink)
+                                .foregroundStyle(MuseumStyle.ink)
+                                .padding()
+                        }
                     }
-                }
-                .environment(\.colorScheme, .light)
-                .task {
-                    // Avoid flashing a spinner between the launch screen and the paper.
-                    do {
-                        try await Task.sleep(for: .milliseconds(500))
-                        showLoadingProgress = true
-                    } catch { }
-                }
+                    .environment(\.colorScheme, .light)
+                    .task {
+                        // Keep the launch artwork uninterrupted for typical local loads.
+                        do {
+                            try await Task.sleep(for: .seconds(1))
+                            showLoadingProgress = true
+                        } catch { }
+                    }
             } else {
                 destinationView
             }

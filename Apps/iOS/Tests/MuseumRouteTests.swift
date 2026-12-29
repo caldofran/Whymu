@@ -1,8 +1,26 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Whymu
 
 struct MuseumRouteTests {
+    @MainActor @Test func launchScreenMatchesTheFirstPaperFrame() throws {
+        let name = try #require(Bundle.main.object(forInfoDictionaryKey: "UILaunchStoryboardName") as? String)
+        let storyboard = UIStoryboard(name: name, bundle: .main)
+        for width in [UIUserInterfaceSizeClass.compact, .regular] {
+            let controller = try #require(storyboard.instantiateInitialViewController())
+            controller.traitOverrides.horizontalSizeClass = width
+            let view = try #require(controller.view)
+            view.frame = CGRect(x: 0, y: 0, width: width == .compact ? 390 : 820, height: 840)
+            view.layoutIfNeeded()
+            let paper = try #require(view.subviews.compactMap { $0 as? UIImageView }.first)
+            let side = PlieguePaper.side(for: width == .compact ? .compact : .regular)
+            #expect(paper.image != nil)
+            #expect(paper.center == CGPoint(x: view.bounds.midX, y: view.bounds.midY))
+            #expect(paper.bounds.size == CGSize(width: side, height: side))
+        }
+    }
+
     @Test func entranceFoldsBeforeRevealingTheLobbyAndLandsOnTheGuide() {
         let screen = CGRect(x: 0, y: 0, width: 820, height: 1100)
         let guide = CGRect(x: 580, y: 150, width: 192, height: 145)
@@ -10,11 +28,17 @@ struct MuseumRouteTests {
             EntrancePose(seconds: time, bounds: screen, target: guide)
         }
 
+        #expect(pose(0).artworkOpacity == 1)
         #expect(pose(0).fold == 1)
         #expect(pose(0).center == CGPoint(x: screen.midX, y: screen.midY))
         var previous = pose(0)
         for frame in 1...180 {
             let current = pose(Double(frame) / 60)
+            #expect(current.artworkOpacity <= previous.artworkOpacity)
+            if current.artworkOpacity > 0 {
+                #expect(current.fold == 1)
+                #expect(current.takeoff == 0)
+            }
             #expect(current.fold <= previous.fold)
             #expect(current.reveal >= previous.reveal)
             #expect(current.reveal == 0 || current.fold == 0)

@@ -1,5 +1,23 @@
 import SwiftUI
 
+struct PlieguePaper: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    // Keep these dimensions and full-screen centering in sync with the launch storyboard.
+    nonisolated static func side(for sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? 180 : 120
+    }
+
+    var body: some View {
+        let side = Self.side(for: sizeClass)
+        Image("PlieguePaper")
+            .renderingMode(.original)
+            .resizable()
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
+    }
+}
+
 // Resolve the landing in the overlay's coordinates, including after a rotation.
 struct PliegueLanding: PreferenceKey {
     static let defaultValue: Anchor<CGRect>? = nil
@@ -16,6 +34,7 @@ struct PliegueEntrance: View {
 
     @Environment(\.scenePhase) private var phase
     @State private var start: TimeInterval?
+    @State private var ready = false
 
     var body: some View {
         Button(action: finish) {
@@ -29,25 +48,28 @@ struct PliegueEntrance: View {
                         MuseumStyle.wall
                             .ignoresSafeArea()
                             .opacity(1 - pose.reveal)
-                        PliegueCanvas(fold: pose.fold, wingBeat: pose.wingBeat, lift: pose.lift, transparent: true)
-                            .frame(width: pose.width, height: pose.width * 160 / 212)
+                        PliegueCanvas(fold: pose.fold, entrance: pose, onFirstFrame: { ready = true })
+                            .frame(width: pose.width, height: pose.canvasHeight)
                             .scaleEffect(pose.scale)
                             .rotationEffect(.radians(pose.bank))
                             .position(pose.center)
+                        PlieguePaper().opacity(pose.artworkOpacity)
                     }
                 }
             }
             .contentShape(Rectangle())
         }
+        .ignoresSafeArea()
         .buttonStyle(.plain)
         .accessibilityLabel(english ? "Skip Pliegue’s flight" : "Saltar el vuelo de Pliegue")
         .accessibilityIdentifier("museum.entrance.skip")
         .keyboardShortcut(.cancelAction)
-        .task(id: phase) {
+        .task(id: phase == .active ? ready : nil) {
             guard phase == .active else { return }
             let now = CACurrentMediaTime()
             let origin = start ?? now
-            start = origin
+            // Wait for the first drawn frame, but still enter if the renderer never starts.
+            if ready { start = origin }
             do {
                 try await Task.sleep(for: .seconds(max(0, EntrancePose.duration - (now - origin))))
                 finish()
@@ -58,10 +80,13 @@ struct PliegueEntrance: View {
 
 struct EntrancePose {
     static let duration = 2.65
+    let artworkOpacity: Double
+    let takeoff: Double
     let fold: Double
     let wingBeat: Double
     let reveal: Double
     let width: CGFloat
+    var canvasHeight: CGFloat { width * 160 / 212 }
     let center: CGPoint
     let scale: CGFloat
     let bank: Double
@@ -73,7 +98,9 @@ struct EntrancePose {
             return t * t * (3 - 2 * t)
         }
 
-        // Hold the W, fold the corners, then pause briefly before takeoff.
+        // Match the flat launch sheet before tilting and lifting it into the scene.
+        artworkOpacity = 1 - ease(0, 0.16)
+        takeoff = ease(0.16, 0.55)
         fold = 1 - min(1, max(0, (seconds - 0.34) / 1.41))
         reveal = ease(1.76, 2.46)
         let flight = ease(1.83, Self.duration)

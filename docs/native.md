@@ -38,6 +38,17 @@ On a fresh launch, the sheet with the Whymu W folds into Pliegue. The bird flies
 - In [Anatomy](product/anatomy/visit.md), choose the right arm on the diagram or by name. Compare two positions using the slider or buttons. Change layers, ask for a spoken explanation or try the optional challenge.
 - In **Passport**, revisit a planet, a medal or the elbow and try the [Earth and Moon comparison](product/experiment.md). Each explorer has separate discoveries and explanation preferences.
 
+### Pliegue artwork
+
+The app icon and [launch screen](../Apps/iOS/App/LaunchScreen.storyboard) share the [flat paper artwork](../Apps/iOS/App/Assets.xcassets/PlieguePaper.imageset/PlieguePaper.svg). Its facets match the open sheet in [PliegueModel](../Apps/iOS/App/Museum/PliegueStudio.swift). If the artwork changes, regenerate the opaque icon from the repository root with `rsvg-convert` from librsvg.
+
+```sh
+rsvg-convert -w 1024 -o Apps/iOS/App/Assets.xcassets/AppIcon.appiconset/Icon.png \
+  Apps/iOS/App/Assets.xcassets/PlieguePaper.imageset/PlieguePaper.svg
+```
+
+Keep the paper centered in the full window during launch. The storyboard and [first animation frame](../Apps/iOS/App/Museum/PliegueEntrance.swift) use 120 points in compact width and 180 in regular width.
+
 ### Inside Órbita
 
 - Tap the astronaut to create separate explorers. Each explorer keeps their own discoveries, level, stars, medals, quiz attempts and replay progress in SwiftData. Use a nickname. Optional iCloud sync shares profile data across devices using the same Apple Account.
