@@ -4,6 +4,8 @@
 
 For the implemented prototype, see [AnatomyLab · RealityKit conversion and verification](realitykit.md).
 
+For the independent head-to-foot app, see [AnatomyLab 2.0](lab2.md), the [feasibility study](body-study.md) and [Apple APIs for the moving arm](apple-apis.md).
+
 **Decision · 28 December 2026.** Use a right-arm subset from the official BodyParts3D 4.0 IS-A download for the isolated [RealityKit study](https://github.com/caldofran/Whymu/issues/5). Budget for asset licences at this stage is **USD 0**. Eight pieces let us test selection and visibility. Keep their common coordinates. A shoulder-to-hand model and a full-body purchase can wait.
 
 If the muscle geometry or device budget fails, start with the three bone files from the same sample. If the source itself cannot be used, the [Whymu hinged arm](../entrance/taller/dioramas.js) still supports a navigation or control test. Neither fallback completes the three-layer anatomy check. The [arm illustration](../entrance/pliegue/README.md#credits) is concept art.

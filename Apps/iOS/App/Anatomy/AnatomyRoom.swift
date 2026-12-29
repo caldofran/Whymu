@@ -57,7 +57,7 @@ struct AnatomyRoom: View {
                 let observation = Catalog.shared.anatomy.describe(current.wrappedValue.arm, english: english)
                 ArmExplorer(english: english, state: arm, playbackOwner: visitOwner,
                             observation: observation) {
-                    navigation(arm: true)
+                    armNavigation
                 } learning: {
                     AnatomyLearning(english: english, depth: depth, challenge: current.challenge, arm: arm,
                                     reader: reader, alreadyCompleted: players.hasCompleted(AnatomyChallenge.activityID)) {
@@ -66,19 +66,17 @@ struct AnatomyRoom: View {
                         }
                     }
                 }
+                .onKeyPress(.escape) {
+                    pauseAndSave()
+                    exit()
+                    return .handled
+                }
             } else {
-                overview
+                AtlasExplorer(english: $english, state: current.atlas, onExit: exit,
+                              onProfiles: profiles, onOpenArm: { viewingArm = true })
             }
         }
-        .foregroundStyle(ArmPalette.ink)
-        .buttonStyle(.plain)
-        .onKeyPress(.escape) {
-            pauseAndSave()
-            exit()
-            return .handled
-        }
         .preferredColorScheme(.light)
-        .environment(\.locale, Locale(identifier: english ? "en" : "es"))
         .onChange(of: owner) { old, _ in
             if let old { drafts[old]?.arm.pause() }
             reader.stop()
@@ -123,7 +121,7 @@ struct AnatomyRoom: View {
         reader.stop()
     }
 
-    private func navigation(arm: Bool) -> some View {
+    private var armNavigation: some View {
         Group {
             Button {
                 pauseAndSave()
@@ -141,11 +139,9 @@ struct AnatomyRoom: View {
             .accessibilityLabel(t("Volver a la entrada", "Return to the entrance"))
             .accessibilityIdentifier("museum.return")
             .keyboardShortcut("[", modifiers: .command)
-            if arm {
-                navButton("figure.stand", t("Volver al cuerpo", "Back to the body"), id: "anatomy.body.return") {
-                    pauseAndSave()
-                    viewingArm = false
-                }
+            navButton("figure.stand", t("Volver al atlas", "Back to the atlas"), id: "anatomy.body.return") {
+                pauseAndSave()
+                viewingArm = false
             }
             Spacer(minLength: 0)
             navButton("person.crop.circle", t("Perfiles", "Profiles"), id: "profiles") {
@@ -176,59 +172,10 @@ struct AnatomyRoom: View {
         }
         .accessibilityIdentifier(id)
     }
-
-    private var overview: some View {
-        GeometryReader { geometry in
-            let wide = geometry.size.width >= 700 && geometry.size.height >= 400
-            let margin: CGFloat = wide ? 32 : 16
-            VStack(spacing: 12) {
-                HStack(spacing: 10) { navigation(arm: false) }
-                    .padding(.horizontal, margin)
-                ScrollView {
-                    let layout = wide
-                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
-                        : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
-                    layout {
-                        introduction.frame(maxWidth: wide ? 300 : .infinity, alignment: .leading)
-                        AnatomyBody(english: english) { viewingArm = true }
-                            .frame(height: wide ? min(620, geometry.size.height - 84) : max(330, min(440, geometry.size.width)))
-                    }
-                    .padding(.horizontal, margin)
-                    .padding(.bottom, 16)
-                }
-            }
-            .padding(.top, 12)
-        }
-        .background(ArmPalette.paper.ignoresSafeArea())
-    }
-
-    private var introduction: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(t("Anatomía", "Anatomy"))
-                .font(.custom("Georgia-Bold", size: 44, relativeTo: .largeTitle))
-                .accessibilityAddTraits(.isHeader)
-            Text(t("¿Qué se mueve cuando doblas el codo?", "What moves when you bend your elbow?"))
-                .font(.title2.bold())
-            Text(t("Toca el brazo destacado en el esquema o ábrelo aquí. El resto del cuerpo solo aparece como referencia.",
-                   "Tap the highlighted arm on the schematic or open it here. The rest of the body is shown for orientation."))
-            Button { viewingArm = true } label: {
-                HStack {
-                    Text(t("Brazo derecho", "Right arm"))
-                    Spacer(minLength: 4)
-                    Image(systemName: "arrow.right")
-                }
-                .font(.headline)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 48)
-                .foregroundStyle(.white)
-                .background(ArmPalette.blue, in: RoundedRectangle(cornerRadius: 16))
-            }
-            .accessibilityIdentifier("anatomy.arm.open")
-        }
-    }
 }
 
 struct AnatomyDraft {
+    var atlas = AtlasState()
     var arm = ArmState()
     var challenge = AnatomyChallenge()
     private var savedAngle: Float = 0

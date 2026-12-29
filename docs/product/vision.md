@@ -4,7 +4,7 @@
 
 A science museum where you can touch everything.
 
-The [native review build](../native.md) connects Órbita, the right-arm study and a shared passport through the museum entrance. The browser opens directly in Órbita. Follow the [roadmap](roadmap.md) for milestones and decisions.
+The [native review build](../native.md) connects Órbita, a layered 3D body with a right-arm study and a shared passport through the museum entrance. The browser opens directly in Órbita. Follow the [roadmap](roadmap.md) for milestones and decisions.
 
 ## A visit to Whymu
 

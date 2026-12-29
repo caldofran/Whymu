@@ -25,6 +25,38 @@ packages:
   SpaceStationKit:
     path: ../../Packages/SpaceStationKit
 targets:
+  AnatomyLab2:
+    type: application
+    platform: iOS
+    sources: [AnatomyLab2]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(ORBITA_BUNDLE_ID).AnatomyLab2
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: 2.0.0
+        INFOPLIST_KEY_CFBundleDisplayName: AnatomyLab 2.0
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
+  AnatomyLab2Tests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AnatomyLab2Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(ORBITA_BUNDLE_ID).AnatomyLab2.tests
+    dependencies:
+      - target: AnatomyLab2
+  AnatomyLab2UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AnatomyLab2UITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(ORBITA_BUNDLE_ID).AnatomyLab2.uitests
+        TEST_TARGET_NAME: AnatomyLab2
+    dependencies:
+      - target: AnatomyLab2
   AnatomyLab:
     type: application
     platform: iOS
@@ -62,6 +94,8 @@ targets:
       - path: App
       - path: AnatomyLab
         excludes: [AnatomyLabApp.swift]
+      - path: AnatomyLab2
+        excludes: [AtlasApp.swift, Assets.xcassets]
       - path: ../../public/sky.webp
       - path: ../../public/licenses.txt
       - path: ../../src/cities.json
@@ -154,6 +188,12 @@ targets:
     dependencies:
       - target: Whymu
 schemes:
+  AnatomyLab2:
+    build:
+      targets:
+        AnatomyLab2: all
+    test:
+      targets: [AnatomyLab2Tests, AnatomyLab2UITests]
   AnatomyLab:
     build:
       targets:

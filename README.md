@@ -6,7 +6,7 @@ Whymu is an interactive science museum for iPad where children can touch everyth
 
 ## Explore today
 
-The native review build starts at the museum entrance. Choose **Órbita** to move time forward and watch the Moon or **Anatomy** to bend a right elbow and compare its bones and muscles. Open the passport to revisit a discovery. Tap Pliegue, the paper bird, to try folding it into a sheet and back.
+The native review build starts at the museum entrance. Choose **Órbita** to move time forward and watch the Moon or **Anatomy** to explore a 3D body by layer, then bend a right elbow and compare its bones and muscles. Open the passport to revisit a discovery. Tap Pliegue, the paper bird, to try folding it into a sheet and back.
 
 | Experience | Where to start |
 | --- | --- |
@@ -17,7 +17,7 @@ Both versions share questions, maps and events. Core exploration works without a
 
 ## What comes next
 
-The [review checklist](docs/product/review/README.md) separates simulator results from the outstanding physical iPad, science and family checks. The body overview is schematic. The detailed model covers part of one arm. The [Moon comparison](docs/product/experiment.md) and third explanation depth are pilots.
+The [review checklist](docs/product/review/README.md) separates simulator results from the outstanding physical iPad, science and family checks. The [anatomy room](docs/product/anatomy/visit.md) has a static adult atlas with four layers. Only the separate right-arm model demonstrates movement. The [Moon comparison](docs/product/experiment.md) and third explanation depth are pilots.
 
 - [Product vision](docs/product/vision.md) and [learning principles](docs/product/educational-principles.md)
 - [Roadmap](docs/product/roadmap.md), [family beta requirements](docs/product/product-requirements.md) and [GitHub milestones](https://github.com/caldofran/Whymu/milestones)
