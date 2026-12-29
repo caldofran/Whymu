@@ -197,6 +197,7 @@ enum MuseumPreviews {
 struct MuseumStage {
     let scene = SCNScene()
     let camera = SCNNode()
+    let contact: SCNNode
 
     init(background: UInt32, shadowSize: CGSize, camera position: SIMD3<Float>, target: SIMD3<Float>,
          fieldOfView: CGFloat) {
@@ -215,7 +216,7 @@ struct MuseumStage {
         shadow.blendMode = .alpha
         shadow.writesToDepthBuffer = false
         shadowSurface.firstMaterial = shadow
-        let contact = MuseumNode.make(shadowSurface, at: [0.20, -0.003, -0.15])
+        contact = MuseumNode.make(shadowSurface, at: [0.20, -0.003, -0.15])
         contact.eulerAngles.x = -.pi / 2
         contact.renderingOrder = -1
         scene.rootNode.addChildNode(contact)

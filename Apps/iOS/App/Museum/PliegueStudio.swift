@@ -89,13 +89,21 @@ struct PliegueStudio: View {
     }
 }
 
-private struct PliegueCanvas: UIViewRepresentable {
+struct PliegueCanvas: UIViewRepresentable {
     let fold: Double
+    var wingBeat = 0.0
+    var lift = 0.0
+    var transparent = false
 
     func makeCoordinator() -> PliegueModel { PliegueModel() }
 
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView()
+        if transparent {
+            view.isOpaque = false
+            view.backgroundColor = .clear
+            context.coordinator.stage.scene.background.contents = UIColor.clear
+        }
         view.scene = context.coordinator.stage.scene
         view.pointOfView = context.coordinator.stage.camera
         view.antialiasingMode = .multisampling4X
@@ -105,7 +113,8 @@ private struct PliegueCanvas: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: SCNView, context: Context) {
-        context.coordinator.pose(fold: Float(fold))
+        context.coordinator.stage.contact.opacity = 1 - lift
+        context.coordinator.pose(fold: Float(fold), wingBeat: Float(wingBeat))
     }
 
     static func dismantleUIView(_ uiView: SCNView, coordinator: PliegueModel) {
@@ -115,7 +124,8 @@ private struct PliegueCanvas: UIViewRepresentable {
 
 @MainActor
 final class PliegueModel {
-    let stage = MuseumStage(background: 0xf1dfb8, shadowSize: CGSize(width: 2.45, height: 1.1),
+    static let backdrop: UInt32 = 0xf1dfb8
+    let stage = MuseumStage(background: PliegueModel.backdrop, shadowSize: CGSize(width: 2.45, height: 1.1),
                             camera: [0.19, 2.20, 6.05], target: [0, 1.24, 0],
                             fieldOfView: 29)
     private let pivot = SCNNode()
@@ -134,23 +144,27 @@ final class PliegueModel {
         pose(fold: 0)
     }
 
-    func pose(fold value: Float) {
-        let packet = soften(value, 0.10, 0.52)
-        let reveal = soften(value, 0.37, 0.64)
+    func pose(fold value: Float, wingBeat: Float = 0) {
+        // Flatten the bird into the folded packet while it is edge-on.
+        let packet = soften(value, 0.32, 0.47)
+        let reveal = soften(value, 0.32, 0.44)
+        let tuck = soften(value, 0.10, 0.42)
         let turn = soften(value, 0.22, 0.83)
         pivot.eulerAngles = SCNVector3(0, -.pi * 2 * turn, 0.16 * sin(.pi * turn))
         pivot.simdPosition.y = 1.21 + 0.20 * sin(.pi * turn)
-        bird.simdScale = [max(0.001, 1 - packet), max(0.001, 1 - packet), max(0.001, 1 - packet * 0.95)]
+        bird.simdScale = [max(0.001, 1 - packet), max(0.001, 1 - packet), max(0.001, 1 - tuck)]
         bird.isHidden = packet >= 1
         for (index, wing) in wings.enumerated() {
-            wing.eulerAngles.z = (index == 0 ? 1 : -1) * (0.25 + 0.64 * packet)
+            let side: Float = index == 0 ? 1 : -1
+            wing.eulerAngles.z = side * (0.25 + 0.64 * tuck) - 1.95 * wingBeat
+            wing.eulerAngles.x = -side * 0.55 * wingBeat
         }
         paper.simdScale = SIMD3<Float>(repeating: max(0.001, reveal))
         paper.isHidden = reveal <= 0
         for (index, corner) in corners.enumerated() {
             let delay = Float(index) * 0.035
             let open = soften(value, 0.55 + delay, 0.88 + delay)
-            corner.node.simdOrientation = simd_quatf(angle: (.pi - 0.045) * (1 - open), axis: corner.axis)
+            corner.node.simdOrientation = simd_quatf(angle: (0.045 - .pi) * (1 - open), axis: corner.axis)
         }
     }
 
@@ -217,7 +231,7 @@ final class PliegueModel {
             corners.append((hinge, simd_normalize(end - start)))
         }
         for sign: Float in [-1, 1] {
-            fold(on: paper, 0xffe6aa, [[sign * 0.68, 0.30, 0.012], [sign * 0.46, 0.30, 0.012],
+            fold(on: paper, 0xffe6aa, [[sign * 0.60, 0.30, 0.012], [sign * 0.40, 0.30, 0.012],
                                        [sign * 0.25, -0.26, 0.012], [sign * 0.40, -0.36, 0.012]])
             fold(on: paper, 0xfffbdf, [[sign * 0.40, -0.36, 0.012], [sign * 0.25, -0.26, 0.012],
                                        [0, 0.15, 0.012], [0, -0.08, 0.012]])

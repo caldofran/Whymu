@@ -99,6 +99,8 @@ targets:
       path: Generated/Info.plist
       properties:
         OrbitaICloudSync: $(ORBITA_ICLOUD_SYNC)
+        UILaunchScreen:
+          UIColorName: MuseumWall
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
             CFBundleURLSchemes: [orbita]
@@ -109,7 +111,6 @@ targets:
         PLANET_MAP_EXTENSION[sdk=iphonesimulator*]: png
         CODE_SIGN_ENTITLEMENTS: $(ORBITA_ICLOUD_ENTITLEMENTS_$(ORBITA_ICLOUD_SYNC))
         INFOPLIST_KEY_CFBundleDisplayName: Whymu
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
         INFOPLIST_KEY_NSCameraUsageDescription: Place the solar system on your table in augmented reality.

@@ -3,7 +3,7 @@ import SwiftUI
 enum MuseumStyle {
     static let ink = Color(red: 0.09, green: 0.21, blue: 0.29)
     static let secondaryInk = Color(red: 0.31, green: 0.34, blue: 0.32)
-    static let wall = Color(red: 0.98, green: 0.95, blue: 0.89)
+    static let wall = Color("MuseumWall")
     static let paper = Color(red: 1, green: 0.985, blue: 0.95)
     static let line = Color(red: 0.84, green: 0.77, blue: 0.64)
     static let blue = Color(red: 0.85, green: 0.91, blue: 0.92)
@@ -21,10 +21,17 @@ struct MuseumLobby: View {
     @Environment(PlayerStore.self) private var players
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
     @AppStorage("english") private var english = false
     @AppStorage("museum.showGuide") private var showsGuide = true
     @FocusState private var keyboardFocus: MuseumRoom?
     @AccessibilityFocusState private var voiceOverFocus: MuseumRoom?
+    @State private var didEnter = false
+
+    private var playingEntrance: Bool {
+        restoredFocus == nil && !didEnter && !reduceMotion && showsGuide
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -53,6 +60,19 @@ struct MuseumLobby: View {
         }
         .foregroundStyle(MuseumStyle.ink)
         .environment(\.colorScheme, .light)
+        .allowsHitTesting(!playingEntrance)
+        .accessibilityHidden(playingEntrance)
+        .overlayPreferenceValue(PliegueLanding.self) { anchor in
+            if playingEntrance {
+                PliegueEntrance(landing: anchor, english: english) { didEnter = true }
+            }
+        }
+        .onChange(of: playingEntrance, initial: true) {
+            if !playingEntrance { didEnter = true }
+        }
+        .onChange(of: phase) {
+            if phase == .background { didEnter = true }
+        }
         .task(id: restoredFocus) {
             guard let restoredFocus else { return }
             await Task.yield()
@@ -236,6 +256,9 @@ struct MuseumLobby: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: width)
+                    .opacity(playingEntrance ? 0 : 1)
+                    .background(Color(uiColor: MuseumMaterial.uiColor(PliegueModel.backdrop)))
+                    .anchorPreference(key: PliegueLanding.self, value: .bounds) { $0 }
                     .accessibilityHidden(true)
                 HStack(spacing: 5) {
                     Text("Pliegue").font(.subheadline.bold())
