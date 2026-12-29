@@ -14,6 +14,19 @@ final class MuseumUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    func testSkipFlightAndReturnWithoutReplaying() throws {
+        try XCTSkipIf(UIAccessibility.isReduceMotionEnabled)
+        app.launch()
+        let skip = app.buttons["museum.entrance.skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["museum.orbita"].exists)
+        skip.tap()
+        tap("museum.anatomy")
+        tap("museum.return")
+        XCTAssertFalse(skip.exists)
+        XCTAssertTrue(app.buttons["museum.guide"].waitForExistence(timeout: 5))
+    }
+
     func testRoomRoundTripsAndArtwork() {
         app.launch()
         for orientation: UIDeviceOrientation in [.portrait, .landscapeLeft] {

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="186" height="186" viewBox="0 0 186 186">
+  <!-- PliegueModel.makePaper viewed head-on, 100 units per model unit. -->
+  <rect width="186" height="186" fill="#297da9"/>
+  <path fill="#306296" d="M0 0H93L0 93Z"/>
+  <path fill="#336aa0" d="M0 93L93 186H0Z"/>
+  <path fill="#2973a9" d="M93 186L186 93V186Z"/>
+  <path fill="#3689b2" d="M93 0H186V93Z"/>
+  <path fill="#e1d8c4" d="M53 129L93 78L133 129L93 101Z"/>
+  <path fill="#f0d4a2" d="M33 63H53L68 119L53 129Z M153 63H133L118 119L133 129Z"/>
+</svg>

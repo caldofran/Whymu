@@ -89,13 +89,26 @@ struct PliegueStudio: View {
     }
 }
 
-private struct PliegueCanvas: UIViewRepresentable {
+struct PliegueCanvas: UIViewRepresentable {
     let fold: Double
+    var entrance: EntrancePose?
+    var onFirstFrame: (() -> Void)?
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     func makeCoordinator() -> PliegueModel { PliegueModel() }
 
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView()
+        if entrance != nil {
+            view.isOpaque = false
+            view.backgroundColor = .clear
+            context.coordinator.stage.scene.background.contents = UIColor.clear
+            context.coordinator.onFirstFrame = { [weak view] in
+                view?.delegate = nil
+                onFirstFrame?()
+            }
+            view.delegate = context.coordinator
+        }
         view.scene = context.coordinator.stage.scene
         view.pointOfView = context.coordinator.stage.camera
         view.antialiasingMode = .multisampling4X
@@ -105,26 +118,37 @@ private struct PliegueCanvas: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: SCNView, context: Context) {
-        context.coordinator.pose(fold: Float(fold))
+        if let entrance {
+            context.coordinator.framePaper(entrance, side: PlieguePaper.side(for: sizeClass))
+        }
+        context.coordinator.pose(fold: Float(fold), wingBeat: Float(entrance?.wingBeat ?? 0))
     }
 
     static func dismantleUIView(_ uiView: SCNView, coordinator: PliegueModel) {
+        uiView.delegate = nil
+        coordinator.onFirstFrame = nil
         uiView.scene = nil
     }
 }
 
 @MainActor
-final class PliegueModel {
-    let stage = MuseumStage(background: 0xf1dfb8, shadowSize: CGSize(width: 2.45, height: 1.1),
-                            camera: [0.19, 2.20, 6.05], target: [0, 1.24, 0],
+final class PliegueModel: NSObject, SCNSceneRendererDelegate {
+    static let backdrop: UInt32 = 0xf1dfb8
+    private static let halfSide: Float = 0.93
+    private static let cameraPosition: SIMD3<Float> = [0.19, 2.20, 6.05]
+    private static let target: SIMD3<Float> = [0, 1.24, 0]
+    let stage = MuseumStage(background: PliegueModel.backdrop, shadowSize: CGSize(width: 2.45, height: 1.1),
+                            camera: PliegueModel.cameraPosition, target: PliegueModel.target,
                             fieldOfView: 29)
+    var onFirstFrame: (() -> Void)?
     private let pivot = SCNNode()
     private let bird = SCNNode()
     private let paper = SCNNode()
     private var wings: [SCNNode] = []
     private var corners: [(node: SCNNode, axis: SIMD3<Float>)] = []
 
-    init() {
+    override init() {
+        super.init()
         stage.scene.rootNode.addChildNode(pivot)
         pivot.simdPosition.y = 1.21
         pivot.addChildNode(bird)
@@ -134,23 +158,47 @@ final class PliegueModel {
         pose(fold: 0)
     }
 
-    func pose(fold value: Float) {
-        let packet = soften(value, 0.10, 0.52)
-        let reveal = soften(value, 0.37, 0.64)
+    nonisolated func renderer(_ renderer: SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
+        Task { @MainActor [weak self] in
+            self?.onFirstFrame?()
+            self?.onFirstFrame = nil
+        }
+    }
+
+    func framePaper(_ entrance: EntrancePose, side: CGFloat) {
+        stage.contact.opacity = entrance.takeoff * (1 - entrance.lift)
+        // Project the unturned square onto precisely the same bounds as the launch artwork.
+        guard let camera = stage.camera.camera else { return }
+        let halfAngle = Float(camera.fieldOfView) * .pi / 360
+        let distance = Self.halfSide * Float(entrance.canvasHeight / side) / tan(halfAngle)
+        let center: SIMD3<Float> = [0, 1.21, 0]
+        let front = center + SIMD3<Float>(0, 0, distance)
+        let progress = Float(entrance.takeoff)
+        stage.camera.simdPosition = front + (Self.cameraPosition - front) * progress
+        stage.camera.look(at: SCNVector3(center + (Self.target - center) * progress))
+    }
+
+    func pose(fold value: Float, wingBeat: Float = 0) {
+        // Flatten the bird into the folded packet while it is edge-on.
+        let packet = soften(value, 0.32, 0.47)
+        let reveal = soften(value, 0.32, 0.44)
+        let tuck = soften(value, 0.10, 0.42)
         let turn = soften(value, 0.22, 0.83)
         pivot.eulerAngles = SCNVector3(0, -.pi * 2 * turn, 0.16 * sin(.pi * turn))
         pivot.simdPosition.y = 1.21 + 0.20 * sin(.pi * turn)
-        bird.simdScale = [max(0.001, 1 - packet), max(0.001, 1 - packet), max(0.001, 1 - packet * 0.95)]
+        bird.simdScale = [max(0.001, 1 - packet), max(0.001, 1 - packet), max(0.001, 1 - tuck)]
         bird.isHidden = packet >= 1
         for (index, wing) in wings.enumerated() {
-            wing.eulerAngles.z = (index == 0 ? 1 : -1) * (0.25 + 0.64 * packet)
+            let side: Float = index == 0 ? 1 : -1
+            wing.eulerAngles.z = side * (0.25 + 0.64 * tuck) - 1.95 * wingBeat
+            wing.eulerAngles.x = -side * 0.55 * wingBeat
         }
         paper.simdScale = SIMD3<Float>(repeating: max(0.001, reveal))
         paper.isHidden = reveal <= 0
         for (index, corner) in corners.enumerated() {
             let delay = Float(index) * 0.035
             let open = soften(value, 0.55 + delay, 0.88 + delay)
-            corner.node.simdOrientation = simd_quatf(angle: (.pi - 0.045) * (1 - open), axis: corner.axis)
+            corner.node.simdOrientation = simd_quatf(angle: (0.045 - .pi) * (1 - open), axis: corner.axis)
         }
     }
 
@@ -202,7 +250,7 @@ final class PliegueModel {
     }
 
     private func makePaper() {
-        let h: Float = 0.93
+        let h = Self.halfSide
         fold(on: paper, 0x197cb3, [[0, h, 0], [-h, 0, 0], [0, -h, 0], [h, 0, 0]])
         let points: [SIMD3<Float>] = [[0, h, 0], [-h, 0, 0], [0, -h, 0], [h, 0, 0]]
         let colors: [UInt32] = [0x205d9d, 0x2566a7, 0x1e72b2, 0x2c8bc0]
@@ -217,7 +265,7 @@ final class PliegueModel {
             corners.append((hinge, simd_normalize(end - start)))
         }
         for sign: Float in [-1, 1] {
-            fold(on: paper, 0xffe6aa, [[sign * 0.68, 0.30, 0.012], [sign * 0.46, 0.30, 0.012],
+            fold(on: paper, 0xffe6aa, [[sign * 0.60, 0.30, 0.012], [sign * 0.40, 0.30, 0.012],
                                        [sign * 0.25, -0.26, 0.012], [sign * 0.40, -0.36, 0.012]])
             fold(on: paper, 0xfffbdf, [[sign * 0.40, -0.36, 0.012], [sign * 0.25, -0.26, 0.012],
                                        [0, 0.15, 0.012], [0, -0.08, 0.012]])

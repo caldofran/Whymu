@@ -52,17 +52,31 @@ struct MuseumHost: View {
     @State private var sheetIsPresented = false
     @State private var orbitaEntry: OrbitaEntry?
     @State private var openArm = false
+    @State private var showLoadingProgress = false
 
     var body: some View {
         Group {
             if players.isLoading {
-                ZStack {
-                    MuseumStyle.wall.ignoresSafeArea()
-                    ProgressView(english ? "Loading explorers…" : "Cargando exploradores…")
-                        .tint(MuseumStyle.ink)
-                        .foregroundStyle(MuseumStyle.ink)
-                }
-                .environment(\.colorScheme, .light)
+                PlieguePaper()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(MuseumStyle.wall)
+                    .ignoresSafeArea()
+                    .overlay(alignment: .bottom) {
+                        if showLoadingProgress {
+                            ProgressView(english ? "Loading explorers…" : "Cargando exploradores…")
+                                .tint(MuseumStyle.ink)
+                                .foregroundStyle(MuseumStyle.ink)
+                                .padding()
+                        }
+                    }
+                    .environment(\.colorScheme, .light)
+                    .task {
+                        // Keep the launch artwork uninterrupted for typical local loads.
+                        do {
+                            try await Task.sleep(for: .seconds(1))
+                            showLoadingProgress = true
+                        } catch { }
+                    }
             } else {
                 destinationView
             }
