@@ -28,6 +28,8 @@ Use an Apple Developer Program team and enable iCloud key-value storage for the 
 
 ## First flight
 
+Select **AnatomyLab2** to run [AnatomyLab 2.0](product/anatomy/lab2.md), the independent head-to-foot viewer. Select a team for that target alone for physical installation. It contains its own model and has no dependency on the museum or widget.
+
 For the isolated [right-arm study](product/anatomy/realitykit.md), select the **AnatomyLab** scheme after generating the project. It shares the arm model and controls with Whymu and has its own app identity and tests. Run the same simulator checks below with `-scheme AnatomyLab` when changing the study.
 
 Select **Whymu** for the [two-room review](product/review/README.md). Keep the existing bundle identifiers and signing team when updating an installation. The app uses the original [profile keys and storage](product/upgrade.md). The `orbita://iss` widget route goes directly to Órbita.
