@@ -28,6 +28,7 @@ struct MuseumLobby: View {
     @FocusState private var keyboardFocus: MuseumRoom?
     @AccessibilityFocusState private var voiceOverFocus: MuseumRoom?
     @State private var didEnter = false
+    @State private var opening: MuseumRoom?
 
     private var playingEntrance: Bool {
         restoredFocus == nil && !didEnter && !reduceMotion && showsGuide
@@ -60,6 +61,7 @@ struct MuseumLobby: View {
         }
         .foregroundStyle(MuseumStyle.ink)
         .environment(\.colorScheme, .light)
+        .disabled(opening != nil)
         .allowsHitTesting(!playingEntrance)
         .accessibilityHidden(playingEntrance)
         .overlayPreferenceValue(PliegueLanding.self) { anchor in
@@ -73,6 +75,7 @@ struct MuseumLobby: View {
         .onChange(of: phase) {
             if phase == .background { didEnter = true }
         }
+        .onDisappear { opening = nil }
         .task(id: restoredFocus) {
             guard let restoredFocus else { return }
             await Task.yield()
@@ -191,8 +194,14 @@ struct MuseumLobby: View {
             ? (english ? "Where will the Moon go?" : "¿Adónde irá la Luna?")
             : (english ? "What’s inside your body?" : "¿Qué hay dentro de tu cuerpo?")
         return Button {
+            guard opening == nil else { return }
             AppFeedback.tap()
-            openRoom(room)
+            // Finish the tap and show feedback before creating the first RealityKit view.
+            withAnimation(.easeOut(duration: 0.12), completionCriteria: .removed) {
+                opening = room
+            } completion: {
+                if opening == room { openRoom(room) }
+            }
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Color.clear
@@ -216,6 +225,10 @@ struct MuseumLobby: View {
                     Spacer(minLength: 0)
                     Image(systemName: "arrow.right")
                         .font(.headline.weight(.semibold))
+                        .opacity(opening == room ? 0 : 1)
+                        .overlay {
+                            if opening == room { ProgressView().tint(MuseumStyle.ink) }
+                        }
                         .frame(width: 42, height: 42)
                         .background(isOrbit ? MuseumStyle.blue : MuseumStyle.clay, in: Circle())
                         .accessibilityHidden(true)

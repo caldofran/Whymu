@@ -5,14 +5,16 @@ import simd
 @MainActor
 enum SolarGeometry {
     static func backdrop(quad: MeshResource) -> ModelEntity {
-        var material = SolarArt.unlit(SolarArt.color(0x050817))
-        if let url = SolarArt.asset("sky", extension: "webp"),
-           let image = UIImage(contentsOfFile: url.path)?.cgImage,
-           let texture = try? TextureResource(image: image, options: .init(semantic: .color)) {
-            material.color = .init(tint: .white, texture: .init(texture))
-        }
-        let entity = ModelEntity(mesh: quad, materials: [material])
+        let entity = ModelEntity(mesh: quad, materials: [SolarArt.unlit(SolarArt.color(0x050817))])
         entity.position.z = -145
+        Task { [weak entity] in
+            guard let url = SolarArt.asset("sky", extension: "webp"),
+                  let image = UIImage(contentsOfFile: url.path)?.cgImage,
+                  let texture = try? await TextureResource(image: image, options: .init(semantic: .color)) else { return }
+            var material = SolarArt.unlit(.white)
+            material.color = .init(tint: .white, texture: .init(texture))
+            entity?.model?.materials = [material]
+        }
         return entity
     }
 

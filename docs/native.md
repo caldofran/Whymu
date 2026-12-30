@@ -107,9 +107,9 @@ xcodebuild build -project Apps/iOS/Whymu.xcodeproj -scheme Whymu \
 
 On physical devices, check tabletop placement and tracking, heading calibration, denied permissions, haptics, audio, notification delivery, widget updates and optional iCloud sync between two devices. Confirm smooth navigation and thermal behavior on the oldest device you plan to support.
 
-## Simulator console
+## Console diagnostics
 
-After reproducing a problem, inspect the app process. Replace `booted` with the simulator UDID when multiple simulators are running.
+After reproducing a problem in Simulator, inspect the app process. Replace `booted` with the simulator UDID when multiple simulators are running.
 
 ```sh
 xcrun simctl spawn booted log show --last 5m --style compact \
@@ -127,5 +127,15 @@ These messages also occurred in isolation on the iOS 27.3 simulator.
 | Show an empty RealityKit `ARView` | RealityKit reported a missing shader archive and a skybox warning. |
 | Add one sphere to the `ARView` | Metal failed to compile `meshShadowCasterProgrammableBlending`. |
 | Edit a standalone SwiftUI text field | UIKit logged `UIKBRenderingLog`, `UIScreen` coordinate conversions and keyboard haptic messages. |
+
+On a physical iPad (10th generation), the following checks reproduced five messages without opening either museum room. Run them in order in a fresh process to distinguish startup from asset loading.
+
+| Minimal example | Console output |
+| --- | --- |
+| Display a SwiftUI `Button` in a `ScrollView` | BoardServices reported a non-launching port for `PointerUI`. The connection then activated. |
+| Create an empty `ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)` | RealityKit reported `engine:throttleGhosted.rematerial`, a `VideoLightSpillGenerator` texture failure during prewarming and an environment without a skybox. Prewarming completed. |
+| Load a simple USDA cube with `try await Entity(contentsOf: url)` | The USD library reported `TBB Global TLS count`. The cube loaded successfully. |
+
+Check `System gesture gate timed out` separately. Start a fresh process, tap a room as soon as the entrance finishes and repeat with the other room first. Check that the tap gives immediate feedback and that the scene appears. Opening a room programmatically skips the touch interaction. In the guide, switch between Bird and Sheet and verify both rendered poses.
 
 Compare the affected interaction, screenshots and hardware behavior before changing app code. Keep logging enabled so new symbol, texture and persistence failures stay visible.

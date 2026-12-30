@@ -79,14 +79,19 @@ final class SolarWorld {
         applyTexture(nil)
 
         if style.id == "Sun" || style.atmosphere != nil {
-            glow = Self.makeGlow(style: style, quad: quad)
-            if let glow { entity.addChild(glow) }
+            let halo = Self.makeGlow(style: style, quad: quad)
+            glow = halo
+            entity.addChild(halo)
         }
-        if style.id == "Earth", let material = Self.cloudMaterial {
-            let cloudShell = ModelEntity(mesh: sphere, materials: [material])
+        if style.id == "Earth" {
+            let cloudShell = ModelEntity()
             cloudShell.scale = .init(repeating: 1.009)
             clouds = cloudShell
             rotor.addChild(cloudShell)
+            Task { [weak cloudShell] in
+                guard let material = await Self.cloudMaterial() else { return }
+                cloudShell?.model = ModelComponent(mesh: sphere, materials: [material])
+            }
         }
 
         if let url = SolarArt.mapURL(style.map) {
@@ -125,12 +130,27 @@ final class SolarWorld {
         }
     }
 
-    private static func makeGlow(style: WorldStyle, quad: MeshResource) -> ModelEntity? {
+    // Keep the transform live while the CPU generates the pixels off the main actor.
+    private static func makeGlow(style: WorldStyle, quad: MeshResource) -> ModelEntity {
+        let extent: Float = style.id == "Sun" ? 1.78 : 1.09
+        let glow = ModelEntity()
+        glow.scale = .init(repeating: extent * 2)
+        Task { [weak glow] in
+            guard let image = await glowImage(style: style, extent: extent), let glow,
+                  let texture = try? await TextureResource(
+                    image: image, withName: "\(style.id)-glow", options: .init(semantic: .color)) else { return }
+            var material = SolarArt.unlit(.white, opacity: 1, transparent: true)
+            material.color = .init(tint: .white, texture: .init(texture))
+            glow.model = ModelComponent(mesh: quad, materials: [material])
+        }
+        return glow
+    }
+
+    @concurrent private static func glowImage(style: WorldStyle, extent: Float) async -> CGImage? {
         let sun = style.id == "Sun"
-        let extent: Float = sun ? 1.78 : 1.09
         let size = sun ? 384 : 144
         let color = style.atmosphere ?? 0xff8536
-        guard let texture = SolarArt.texture(width: size, height: size, name: "\(style.id)-glow", pixel: { x, y in
+        return SolarArt.image(width: size, height: size) { x, y in
             let u = (Float(x) + 0.5) * 2 / Float(size) - 1
             let v = (Float(y) + 0.5) * 2 / Float(size) - 1
             let radius = hypot(u, v) * extent
@@ -149,17 +169,11 @@ final class SolarWorld {
             let alpha = exp(-height * 29) * (1 - SolarArt.smooth(0.03, 0.09, height)) * light
             let (r, g, b) = SolarArt.channels(color)
             return (r, g, b, alpha * (style.id == "Earth" ? 0.76 : 0.34))
-        }) else { return nil }
-        var material = SolarArt.unlit(.white, opacity: 1, transparent: true)
-        material.color = .init(tint: .white, texture: .init(texture))
-        let glow = ModelEntity(mesh: quad, materials: [material])
-        glow.scale = .init(repeating: extent * 2)
-        return glow
+        }
     }
 
-    private static let cloudMaterial: PhysicallyBasedMaterial? = {
-        guard let url = SolarArt.mapURL("earth_clouds"),
-              let image = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
+    @concurrent private static func cloudImage(url: URL) async -> CGImage? {
+        guard let image = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
         let width = 1024
         let height = 512
         var pixels = [UInt8](repeating: 0, count: width * height)
@@ -170,16 +184,27 @@ final class SolarWorld {
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
-        guard loaded, let texture = SolarArt.texture(width: width, height: height, name: "earth-cloud-cover", pixel: { x, y in
+        guard loaded else { return nil }
+        return SolarArt.image(width: width, height: height) { x, y in
             let alpha = Float(pixels[y * width + x]) / 255
             return (0.96, 0.98, 1, pow(alpha, 1.45) * 0.83)
-        }) else { return nil }
+        }
+    }
+
+    private static var cachedClouds: PhysicallyBasedMaterial?
+
+    private static func cloudMaterial() async -> PhysicallyBasedMaterial? {
+        if let cachedClouds { return cachedClouds }
+        guard let url = SolarArt.mapURL("earth_clouds"), let image = await cloudImage(url: url),
+              let texture = try? await TextureResource(
+                image: image, withName: "earth-cloud-cover", options: .init(semantic: .color)) else { return nil }
         var material = SolarArt.surfaceTemplate
         material.baseColor = .init(tint: .white, texture: .init(texture))
         material.roughness = .init(floatLiteral: 1)
         material.blending = .transparent(opacity: .init(floatLiteral: 1))
+        cachedClouds = material
         return material
-    }()
+    }
 
     private static func makeRings() -> ModelEntity {
         let inner: Float = 1.10
@@ -239,7 +264,7 @@ enum SolarArt {
     static let surfaceTemplate = PhysicallyBasedMaterial()
     static let unlitTemplate = UnlitMaterial(applyPostProcessToneMap: false)
 
-    static func mapURL(_ name: String) -> URL? {
+    nonisolated static func mapURL(_ name: String) -> URL? {
         #if targetEnvironment(simulator)
         let ext = "png"
         #else
@@ -269,6 +294,12 @@ enum SolarArt {
 
     static func texture(width: Int, height: Int, name: String,
                         pixel: (Int, Int) -> (Float, Float, Float, Float)) -> TextureResource? {
+        guard let image = image(width: width, height: height, pixel: pixel) else { return nil }
+        return try? TextureResource(image: image, withName: name, options: .init(semantic: .color))
+    }
+
+    nonisolated static func image(width: Int, height: Int,
+                                  pixel: (Int, Int) -> (Float, Float, Float, Float)) -> CGImage? {
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
         for y in 0..<height {
             for x in 0..<width {
@@ -287,7 +318,7 @@ enum SolarArt {
                                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
                                   provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
         else { return nil }
-        return try? TextureResource(image: image, withName: name, options: .init(semantic: .color))
+        return image
     }
 
     static func unlit(_ color: UIColor, opacity: Float = 1, transparent: Bool = false) -> UnlitMaterial {
