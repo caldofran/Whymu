@@ -30,7 +30,7 @@ struct ExplorerTests {
         #expect(clock.instant(at: start) == start)
     }
 
-    @Test func catalogIncludesEveryAsset() throws {
+    @Test func catalogIncludesEveryAsset() async throws {
         let content = Catalog.shared
         #expect(Set(content.en.info.keys) == Set(OrbitStyle.objects))
         #expect(Set(content.es.info.keys) == Set(OrbitStyle.objects))
@@ -47,7 +47,8 @@ struct ExplorerTests {
         for name in OrbitStyle.objects where !["ISS", "Belt"].contains(name) {
             let texture = ["Earth": "earth_daymap", "Venus": "venus_atmosphere"][name] ?? name.lowercased()
             #expect(SolarArt.mapURL(texture) != nil)
-            #expect(PlanetThumbnails.image(for: name) != nil)
+            let thumbnail = await PlanetThumbnails.shared.image(for: name)
+            #expect(thumbnail != nil)
         }
         #expect(SolarArt.mapURL("earth_clouds") != nil)
         for asset in ["sky.webp", "spark.wav", "cities.json", "LICENSE-SGP4", "LICENSE-AstronomyEngine"] {

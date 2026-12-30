@@ -162,8 +162,8 @@ struct GamePlanet: View {
     var label: String?
 
     var body: some View {
-        Group {
-            if let art = PlanetThumbnails.image(for: id) {
+        PlanetThumbnail(id: id) { art in
+            if let art {
                 Image(uiImage: art)
                     .resizable()
                     .scaledToFill()

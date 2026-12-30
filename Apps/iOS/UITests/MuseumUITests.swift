@@ -204,15 +204,17 @@ final class MuseumUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Editar a Luna7"].exists)
     }
 
-    func testGuideCanFoldManuallyAndBeHidden() {
+    func testGuideCanFoldManuallyAndBeHidden() throws {
         app.launch()
         tap("museum.guide")
-        capture("Pliegue folded")
         let slider = app.sliders["museum.guide.fold"]
         XCTAssertTrue(slider.waitForExistence(timeout: 8))
+        let bird = try guidePixels("Pliegue folded", slider: slider)
         tap("museum.guide.sheet")
         XCTAssertEqual((slider.value as? String)?.filter(\.isNumber), "100")
-        capture("Pliegue paper")
+        let paper = try guidePixels("Pliegue paper", slider: slider)
+        let change = zip(bird, paper).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
+        XCTAssertGreaterThan(change, 3 * bird.count, "The model should unfold when the slider changes")
         tap("museum.guide.bird")
         XCTAssertEqual((slider.value as? String)?.filter(\.isNumber), "0")
         tap("museum.guide.done")
@@ -286,10 +288,29 @@ final class MuseumUITests: XCTestCase {
         element.tap()
     }
 
-    private func capture(_ name: String) {
-        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    private func guidePixels(_ name: String, slider: XCUIElement) throws -> [UInt8] {
+        // Compare the model between the header and the slider, excluding both controls.
+        let top = app.buttons["museum.guide.done"].frame.maxY
+        let center = CGPoint(x: slider.frame.midX, y: (top + slider.frame.minY) / 2)
+        let area = CGRect(x: center.x - 75, y: center.y - 75, width: 150, height: 150)
+        let image = capture(name).image
+        let crop = try XCTUnwrap(image.cgImage?.cropping(to: area.applying(
+            CGAffineTransform(scaleX: image.scale, y: image.scale))))
+        var pixels = [UInt8](repeating: 0, count: 32 * 32)
+        try pixels.withUnsafeMutableBytes { bytes in
+            let context = try XCTUnwrap(CGContext(data: bytes.baseAddress, width: 32, height: 32,
+                bitsPerComponent: 8, bytesPerRow: 32, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
+            context.draw(crop, in: CGRect(x: 0, y: 0, width: 32, height: 32))
+        }
+        return pixels
+    }
+
+    @discardableResult private func capture(_ name: String) -> XCUIScreenshot {
+        let screenshot = XCUIScreen.main.screenshot()
+        let image = XCTAttachment(screenshot: screenshot)
         image.name = name
         image.lifetime = .keepAlways
         add(image)
+        return screenshot
     }
 }

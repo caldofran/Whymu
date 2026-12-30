@@ -1,3 +1,4 @@
+import MetalKit
 import SceneKit
 import SwiftUI
 
@@ -22,6 +23,7 @@ struct PliegueStudio: View {
                 }
                 PliegueCanvas(fold: fold)
                     .frame(height: 285)
+                    .background(Color(uiColor: MuseumMaterial.uiColor(PliegueModel.backdrop)))
                     .clipShape(.rect(cornerRadius: 22))
                     .accessibilityHidden(true)
                 Text(english ? "Unfold the paper kingfisher." : "Despliega el martín pescador de papel.")
@@ -95,44 +97,71 @@ struct PliegueCanvas: UIViewRepresentable {
     var onFirstFrame: (() -> Void)?
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    func makeCoordinator() -> PliegueModel { PliegueModel() }
-
-    func makeUIView(context: Context) -> SCNView {
-        let view = SCNView()
-        if entrance != nil {
-            view.isOpaque = false
-            view.backgroundColor = .clear
-            context.coordinator.stage.scene.background.contents = UIColor.clear
-            context.coordinator.onFirstFrame = { [weak view] in
-                view?.delegate = nil
-                onFirstFrame?()
-            }
-            view.delegate = context.coordinator
-        }
-        view.scene = context.coordinator.stage.scene
-        view.pointOfView = context.coordinator.stage.camera
-        view.antialiasingMode = .multisampling4X
-        view.rendersContinuously = false
-        view.isUserInteractionEnabled = false
+    func makeUIView(context: Context) -> PliegueSurface {
+        let view = PliegueSurface()
+        view.onFirstFrame = onFirstFrame
         return view
     }
 
-    func updateUIView(_ uiView: SCNView, context: Context) {
+    func updateUIView(_ uiView: PliegueSurface, context: Context) {
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
         if let entrance {
-            context.coordinator.framePaper(entrance, side: PlieguePaper.side(for: sizeClass))
+            uiView.model.framePaper(entrance, side: PlieguePaper.side(for: sizeClass))
         }
-        context.coordinator.pose(fold: Float(fold), wingBeat: Float(entrance?.wingBeat ?? 0))
+        uiView.model.pose(fold: Float(fold), wingBeat: Float(entrance?.wingBeat ?? 0))
+        SCNTransaction.commit()
+        // The on-demand renderer must see this pose even if there is no subsequent frame.
+        SCNTransaction.flush()
+        uiView.setNeedsDisplay()
+    }
+}
+
+// SwiftUI owns focus and animation timing. Draw only when the paper pose or size changes.
+final class PliegueSurface: MTKView {
+    let model = PliegueModel()
+    var onFirstFrame: (() -> Void)?
+    private let renderer: SCNRenderer
+    private let queue: MTLCommandQueue?
+
+    init() {
+        let device = MTLCreateSystemDefaultDevice()
+        renderer = SCNRenderer(device: device, options: nil)
+        queue = device?.makeCommandQueue()
+        super.init(frame: .zero, device: device)
+        isUserInteractionEnabled = false
+        isPaused = true
+        enableSetNeedsDisplay = true
+        isOpaque = false
+        backgroundColor = .clear
+        colorPixelFormat = .bgra8Unorm_srgb
+        clearColor = MTLClearColorMake(0, 0, 0, 0)
+        model.stage.scene.background.contents = UIColor.clear
+        depthStencilPixelFormat = .depth32Float_stencil8
+        if device?.supportsTextureSampleCount(4) == true { sampleCount = 4 }
+        renderer.scene = model.stage.scene
+        renderer.pointOfView = model.stage.camera
     }
 
-    static func dismantleUIView(_ uiView: SCNView, coordinator: PliegueModel) {
-        uiView.delegate = nil
-        coordinator.onFirstFrame = nil
-        uiView.scene = nil
+    @available(*, unavailable)
+    required convenience init(coder: NSCoder) { self.init() }
+
+    override func draw(_ rect: CGRect) {
+        guard let buffer = queue?.makeCommandBuffer(), let pass = currentRenderPassDescriptor,
+              let drawable = currentDrawable else { return }
+        renderer.render(atTime: CACurrentMediaTime(), viewport: CGRect(origin: .zero, size: drawableSize),
+                        commandBuffer: buffer, passDescriptor: pass)
+        buffer.present(drawable)
+        buffer.commit()
+        if let onFirstFrame {
+            self.onFirstFrame = nil
+            Task { @MainActor in onFirstFrame() }
+        }
     }
 }
 
 @MainActor
-final class PliegueModel: NSObject, SCNSceneRendererDelegate {
+final class PliegueModel {
     static let backdrop: UInt32 = 0xf1dfb8
     private static let halfSide: Float = 0.93
     private static let cameraPosition: SIMD3<Float> = [0.19, 2.20, 6.05]
@@ -140,15 +169,13 @@ final class PliegueModel: NSObject, SCNSceneRendererDelegate {
     let stage = MuseumStage(background: PliegueModel.backdrop, shadowSize: CGSize(width: 2.45, height: 1.1),
                             camera: PliegueModel.cameraPosition, target: PliegueModel.target,
                             fieldOfView: 29)
-    var onFirstFrame: (() -> Void)?
     private let pivot = SCNNode()
     private let bird = SCNNode()
     private let paper = SCNNode()
     private var wings: [SCNNode] = []
     private var corners: [(node: SCNNode, axis: SIMD3<Float>)] = []
 
-    override init() {
-        super.init()
+    init() {
         stage.scene.rootNode.addChildNode(pivot)
         pivot.simdPosition.y = 1.21
         pivot.addChildNode(bird)
@@ -156,13 +183,6 @@ final class PliegueModel: NSObject, SCNSceneRendererDelegate {
         makeBird()
         makePaper()
         pose(fold: 0)
-    }
-
-    nonisolated func renderer(_ renderer: SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
-        Task { @MainActor [weak self] in
-            self?.onFirstFrame?()
-            self?.onFirstFrame = nil
-        }
     }
 
     func framePaper(_ entrance: EntrancePose, side: CGFloat) {

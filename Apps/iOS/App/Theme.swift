@@ -44,8 +44,8 @@ struct OrbIcon: View {
     let id: String
     var size: CGFloat = 52
     var body: some View {
-        Group {
-            if let image = PlanetThumbnails.image(for: id) {
+        PlanetThumbnail(id: id) { image in
+            if let image {
                 Image(uiImage: image).resizable().scaledToFill().frame(width: size, height: size)
                     .overlay(
                         RadialGradient(
@@ -63,15 +63,31 @@ struct OrbIcon: View {
     }
 }
 
-@MainActor
-enum PlanetThumbnails {
-    private static let cache: NSCache<NSString, UIImage> = {
+struct PlanetThumbnail<Content: View>: View {
+    let id: String
+    @ViewBuilder let content: (UIImage?) -> Content
+    @State private var loaded: (id: String, image: UIImage?)?
+
+    var body: some View {
+        content(loaded?.id == id ? loaded?.image : nil)
+            .task(id: id) {
+                let image = await PlanetThumbnails.shared.image(for: id)
+                if !Task.isCancelled { loaded = (id, image) }
+            }
+    }
+}
+
+// Decode one map at a time outside SwiftUI's layout pass.
+actor PlanetThumbnails {
+    static let shared = PlanetThumbnails()
+    private let cache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
         cache.totalCostLimit = 8 * 1024 * 1024
         return cache
     }()
 
-    static func image(for id: String) -> UIImage? {
+    func image(for id: String) -> UIImage? {
+        guard !Task.isCancelled else { return nil }
         let key = id as NSString
         if let image = cache.object(forKey: key) { return image }
         guard let map = WorldStyle.all.first(where: { $0.id == id })?.map,
