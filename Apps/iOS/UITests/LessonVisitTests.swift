@@ -113,6 +113,54 @@ final class LessonVisitTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Mi predicción"].exists)
     }
 
+    func testSaturnCrossingAndLowerView() {
+        tap("open.solar.rings.view")
+        let scene = app.descendants(matching: .any)["lesson.rings.scene"].firstMatch
+        XCTAssertTrue(scene.waitForExistence(timeout: 8))
+        capture("Saturn-explore")
+        let start = scene.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.17))
+        start.press(forDuration: 0.15, thenDragTo: scene.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.91)))
+        XCTAssertTrue(app.buttons["lesson.stop.1"].isSelected)
+        tap("lesson.option.oval")
+        tap("lesson.option.line")
+        capture("Saturn-prediction")
+        tap("lesson.stop.2")
+        capture("Saturn-below")
+        tap("lesson.challenge")
+        XCTAssertTrue(app.buttons["lesson.stop.1"].isSelected)
+        capture("Saturn-challenge")
+        tap("lesson.stop.0")
+        tap("lesson.check")
+        capture("Saturn-retry")
+        tap("lesson.hint")
+        capture("Saturn-hint")
+        tap("lesson.explore")
+        XCTAssertTrue(app.buttons["lesson.stop.2"].isSelected)
+        tap("lesson.challenge")
+        XCTAssertTrue(app.buttons["lesson.stop.0"].isSelected)
+        tap("lesson.stop.1")
+        tap("lesson.next")
+        tap("lesson.check")
+        XCTAssertFalse(app.buttons["lesson.save"].exists)
+        tap("lesson.language")
+        device.orientation = .portrait
+        tap("lesson.stop.2")
+        XCTAssertFalse(app.buttons["lesson.save"].exists)
+        tap("lesson.check")
+        finish("Saturn")
+    }
+
+    func testSaturnWithoutPrediction() {
+        tap("open.solar.rings.view")
+        tap("lesson.stop.2")
+        tap("lesson.skip")
+        tap("lesson.challenge")
+        tap("lesson.stop.2")
+        tap("lesson.check")
+        XCTAssertTrue(app.buttons["lesson.save"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Mi predicción"].exists)
+    }
+
     private func finish(_ name: String) {
         XCTAssertTrue(app.buttons["lesson.save"].waitForExistence(timeout: 6))
         capture(name + "-finding")
@@ -122,6 +170,10 @@ final class LessonVisitTests: XCTestCase {
         tap("lesson.show")
         XCTAssertTrue(app.buttons["lesson.return"].waitForExistence(timeout: 5))
         tap("lesson.compare")
+        if name == "Saturn" {
+            tap("lesson.above")
+            tap("lesson.above")
+        }
         if name == "Moon" {
             tap("lesson.cover")
             tap("lesson.other")

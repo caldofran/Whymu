@@ -12,6 +12,7 @@ struct LessonScreen: View {
     @State private var attempt: LessonAttempt
     @State private var reviewing: Bool
     @State private var leaveUnsaved = false
+    @State private var preview: Double?
     @State private var profiles = false
     @State private var writing = false
     @State private var failed: Operation?
@@ -124,11 +125,17 @@ struct LessonScreen: View {
                 persist(.draft)
             }, english: english) {
                 LessonModel(lesson: lesson, position: attempt.position, covered: attempt.covered,
-                            english: english, direction: attempt.direction, challenge: phase == .challenge,
+                            english: english, firstCrossing: attempt.firstCrossing, preview: $preview,
+                            direction: attempt.direction, challenge: phase == .challenge,
                             onDirection: { attempt.direction = $0 }, onMove: move)
             }
             .frame(height: type.isAccessibilitySize ? height + 160 : height)
-            ModelControl(lesson: lesson, attempt: attempt, english: english, move: move)
+            if lesson == .rings {
+                RingsControl(position: attempt.position, firstCrossing: attempt.firstCrossing,
+                             english: english, preview: $preview, onMove: move)
+            } else {
+                ModelControl(lesson: lesson, attempt: attempt, english: english, move: move)
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -138,18 +145,18 @@ struct LessonScreen: View {
             return lesson == .home ? (english ? "House position" : "Posición de la casa")
                 : (english ? "Moon position" : "Posición de la Luna")
         }
-        return lesson.label(attempt.position, english: english)
+        return lesson.label(preview ?? attempt.position, english: english)
     }
 
     private var guide: some View {
         VStack(alignment: .leading, spacing: 16) {
             if phase == .explore {
                 GuidePanel(title: words.question, text: observationText, action: lesson.observed(attempt) ? nil : words.action, english: english)
-                if let question = words.prediction, attempt.position == lesson.initial {
+                if let question = words.prediction, attempt.position == (lesson == .rings ? 50 : lesson.initial) {
                     prediction(question)
                 }
                 Button {
-                    move(attempt.position == lesson.reference ? lesson.initial : lesson.reference)
+                    move(demoPosition)
                 } label: {
                     Label(demoTitle, systemImage: "play.fill")
                 }
@@ -175,12 +182,20 @@ struct LessonScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var demoPosition: Double {
+        if lesson == .rings { return attempt.position == 50 ? 100 : 50 }
+        return attempt.position == lesson.reference ? lesson.initial : lesson.reference
+    }
+
     private var demoTitle: String {
         let back = attempt.position == lesson.reference
         switch lesson {
         case .home:
             return back ? (english ? "Back to noon" : "Volver al mediodía") :
                           (english ? "Show me midnight" : "Ver la medianoche")
+        case .rings:
+            return back ? (english ? "Look from below" : "Mirar desde abajo") :
+                          (english ? "Look edge-on" : "Mirar de canto")
         case .moon:
             return back ? (english ? "Back to first quarter" : "Volver al cuarto creciente") :
                           (english ? "Show full Moon" : "Ver la luna llena")
@@ -192,13 +207,19 @@ struct LessonScreen: View {
         if key == "full", let prediction = attempt.prediction {
             key += prediction == "half" ? "Half" : "Whole"
         }
+        if key == "below", let prediction = attempt.prediction {
+            key += prediction == "line" ? "Line" : "Oval"
+        }
         return words.observations[key] ?? ""
     }
 
     private func prediction(_ question: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(question).font(Lab.font("control"))
-            ChoiceGroup(options: [
+            ChoiceGroup(options: lesson == .rings ? [
+                LessonOption(id: "line", title: words.options["line"]!, symbol: "minus"),
+                LessonOption(id: "oval", title: words.options["oval"]!, symbol: "oval")
+            ] : [
                 LessonOption(id: "half", title: words.options["half"]!, symbol: "circle.lefthalf.filled"),
                 LessonOption(id: "whole", title: words.options["whole"]!, symbol: "circle.fill")
             ], selection: attempt.prediction) { prediction in
@@ -207,7 +228,7 @@ struct LessonScreen: View {
             }
             Button(english ? "Skip prediction" : "Seguir sin elegir") {
                 attempt.prediction = nil
-                move(lesson.reference)
+                move(demoPosition)
             }
             .font(Lab.font("control"))
             .foregroundStyle(Lab.action)
@@ -218,7 +239,9 @@ struct LessonScreen: View {
 
     @ViewBuilder private var challenge: some View {
         let feedback = attempt.checked ? words.feedback[lesson.feedback(attempt)] : nil
-        let instruction = lesson == .home
+        let instruction = lesson == .rings
+            ? (english ? "Move your viewpoint. Watch the coin." : "Mueve tu punto de vista. Mira la moneda.")
+            : lesson == .home
             ? (english ? "Turn Earth. Pick a sky for the house." : "Gira la Tierra. Elige un cielo para la casa.")
             : (english ? "Move the Moon, then check behind the curtain." : "Mueve la Luna. Después comprueba qué hay tras la cortina.")
         GuidePanel(title: english ? "What do you think?" : "¿Qué crees?",
@@ -283,8 +306,8 @@ struct LessonScreen: View {
                     Image(systemName: "arrow.right").foregroundStyle(Lab.action)
                     Spacer()
                     VStack {
-                        Text(english ? "Sunlit" : "Con luz").foregroundStyle(Lab.secondary)
-                        Text(words.options["half"]!)
+                        Text(lesson == .rings ? (english ? "From below" : "Desde abajo") : (english ? "Sunlit" : "Con luz")).foregroundStyle(Lab.secondary)
+                        Text(words.options[lesson == .rings ? "oval" : "half"]!)
                     }
                 }
                 .font(Lab.font("meta"))

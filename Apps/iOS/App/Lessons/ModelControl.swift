@@ -5,6 +5,8 @@ struct LessonModel: View {
     let position: Double
     let covered: Bool
     let english: Bool
+    var firstCrossing = false
+    var preview: Binding<Double?> = .constant(nil)
     var direction = 1
     var challenge = false
     var onDirection: ((Int) -> Void)?
@@ -12,6 +14,9 @@ struct LessonModel: View {
 
     @ViewBuilder var body: some View {
         switch lesson {
+        case .rings:
+            RingsScene(position: position, firstCrossing: firstCrossing, english: english,
+                       interactive: onMove != nil, preview: preview) { onMove?($0) }
         case .moon:
             MoonScene(position: position, covered: covered, english: english, interactive: onMove != nil,
                       direction: direction, challenge: challenge) { value, sense in

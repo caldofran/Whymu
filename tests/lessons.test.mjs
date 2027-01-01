@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { lessons } from '../src/lessons.ts'
 
 test('Órbita scripts share stable keys, complete translations and scientific sources', () => {
-  assert.deepEqual(lessons.map(item => item.id), ['solar.light.home', 'solar.moon.views'])
+  assert.deepEqual(lessons.map(item => item.id), ['solar.light.home', 'solar.moon.views', 'solar.rings.view'])
   for (const { es, en, version, sources } of lessons) {
     assert.equal(version, 1)
     assert.ok(sources.length && sources.every(url => url.startsWith('https://science.nasa.gov/')))

@@ -9,9 +9,12 @@ struct FindingCard: View {
     @State private var reference = false
     @State private var covered = false
     @State private var otherQuarter = false
+    @State private var above = false
 
     private var compare: String {
         switch lesson {
+        case .rings: reference ? (english ? "Recover the rings" : "Recuperar los anillos") :
+                               (english ? "See edge-on" : "Ver de canto")
         case .home: english ? "Compare the two noons" : "Comparar los dos mediodías"
         case .moon: reference ? (english ? "Back to the quarter" : "Volver al cuarto") :
                               (english ? "Compare with full Moon" : "Comparar con la luna llena")
@@ -20,7 +23,7 @@ struct FindingCard: View {
 
     var body: some View {
         let words = lesson.words(english)
-        let position = reference ? evidence.reference : otherQuarter ? 4 - evidence.result : evidence.result
+        let position = above ? 0 : reference ? evidence.reference : otherQuarter ? 4 - evidence.result : evidence.result
         let label = covered ? (english ? "Covered" : "Tapada") : lesson.label(position, english: english)
         VStack(spacing: 16) {
             ExperimentCanvas(label: label, caption: words.caption, reset: nil, english: english) {
@@ -37,6 +40,7 @@ struct FindingCard: View {
 
     @ViewBuilder private var actions: some View {
             Button {
+                above = false
                 reference.toggle()
             } label: {
                 Label(compare,
@@ -44,6 +48,14 @@ struct FindingCard: View {
             }
             .buttonStyle(LabButtonStyle())
             .accessibilityIdentifier(sharing ? "lesson.compare" : "lesson.evidence")
+            if lesson == .rings {
+                Button(above ? (english ? "From below" : "Desde abajo") : (english ? "From above" : "Desde arriba")) {
+                    reference = false
+                    above.toggle()
+                }
+                .buttonStyle(LabButtonStyle())
+                .accessibilityIdentifier("lesson.above")
+            }
             if lesson == .moon && sharing {
                 Button(covered ? (english ? "Uncover" : "Destapar") : (english ? "Cover" : "Tapar")) {
                     covered.toggle()
