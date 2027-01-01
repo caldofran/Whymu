@@ -8,6 +8,8 @@ A science museum where you can touch everything.
 
 The [native review build](../native.md) connects Órbita, a layered 3D body with a right-arm study and a shared passport through the museum entrance. The browser opens directly in Órbita. Follow the [roadmap](roadmap.md) for milestones and decisions.
 
+**Immediate priority.** Test [three guided Órbita lessons](roadmap.md#order-of-work) in the native iPad app, beginning with day and night. A child should be able to change one thing and demonstrate the result. Use that evidence to guide the next lessons and the wider Laboratorio transition.
+
 ## A visit to Whymu
 
 A child asks, “What moves when I bend my arm?” They open Anatomy, turn a model and drag its forearm. They hide the surface and try again. A sibling asks them to stop halfway and predict what will change next. They take turns explaining what they saw.

@@ -2,11 +2,24 @@
 
 [Vision](vision.md) · [Learning principles](educational-principles.md) · [Roadmap](roadmap.md)
 
-**Whymu 0.5** The first family beta is a usable two-room visit. The arm prototype in 0.2 is an earlier opportunity to watch children explore. Nothing here changes the current app until implemented.
+**First, test individual Órbita lessons in the native app.** The broader Whymu 0.5 family beta follows with both rooms and any retained lessons. The [roadmap](roadmap.md#order-of-work) tracks the order. The three lessons are planned.
+
+## Native Órbita pilot
+
+Run each available lesson in the **Whymu** scheme on a [physical iPad](../native.md#install-on-a-physical-device), targeting the 10th generation. Start with O1. O4 applies from the first build. Use fictional profiles and [log the device and observation separately](review/family.md#órbita-pilot).
+
+| ID | Setup and action | Evidence of success |
+| --- | --- | --- |
+| O1 · [#32](https://github.com/caldofran/Whymu/issues/32) | Enter from Órbita → Missions. Turn the globe, rewind, then solve from house sunrise. | The Sun stays fixed. The opposite windows agree with the globe. Lighthouse midnight and house daylight solve the challenge together. |
+| O2 · [#33](https://github.com/caldofran/Whymu/issues/33) | Visit all four stops with both views. Cover the Earth view and try each stop from full Moon. | The sphere stays half lit. The visible fractions are 0, ½, 1, ½. Either quarter passes. The covered result stays hidden from sight and speech until Check. |
+| O3 · [#34](https://github.com/caldofran/Whymu/issues/34) | Cross the ring plane and release. In the challenge start edge-on and open the gap from below. | The first crossing pauses. Only the viewpoint changes. The upper view alone is insufficient. The optional prediction never determines success. |
+| O4 · [#35](https://github.com/caldofran/Whymu/issues/35) | Try a wrong answer, hint, re-exploration and retry. Switch language and orientation. Complete, save twice, relaunch offline and switch profiles. | The attempt survives. Only Check evaluates. Resolution is independent of saving. One finding reopens for its owner. The free clock, prior progress and return route are intact. |
+
+Repeat with ES and EN, touch, buttons, keyboard, pointer, VoiceOver, large text, reduced motion and muted sound. Record any untested paths as pending. Verify each teaching model against its [activity notes](orbita/README.md) before a private child visit. A hardware run establishes device behaviour. Only observation can establish what a child understood.
 
 ## Acceptance checks
 
-Use a physical 10th-generation iPad for the pilot. Repeat the core visit in Spanish and English. Use fictional profiles for reproducible checks and screenshots.
+For the two-room beta, repeat O4 and the relevant O1–O3 checks for all retained lessons alongside the matrix below. Use a physical 10th-generation iPad. Repeat the core visit in Spanish and English. Use fictional profiles for reproducible checks and screenshots.
 
 | ID | Scenario | Evidence of success |
 | --- | --- | --- |

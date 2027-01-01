@@ -17,6 +17,8 @@ Both versions share questions, maps and events. Core exploration works without a
 
 ## What comes next
 
+**[First native iPad pilot](docs/product/roadmap.md#order-of-work)** · Start with [day and night (#32)](https://github.com/caldofran/Whymu/issues/32), then build Moon phases and Saturn seen edge-on. Test each lesson in Whymu as it becomes available. The [30-level proposal](docs/product/orbita/README.md) is a teaching plan. These three lessons are pending implementation.
+
 The [Laboratorio design guide](docs/design/README.md) defines the next iPad interface. Start with the [screen viewer](docs/design/boards.html), [design system](docs/design/index.html) and [interactive Saturn lesson](docs/design/saturn.html). Open the HTML files locally. The guide includes image previews for GitHub.
 
 The [review checklist](docs/product/review/README.md) separates simulator results from the outstanding physical iPad, science and family checks. The [anatomy room](docs/product/anatomy/visit.md) has a static adult atlas with four layers. Only the separate right-arm model demonstrates movement. The [Moon comparison](docs/product/experiment.md) and third explanation depth are pilots.

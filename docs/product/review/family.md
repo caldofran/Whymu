@@ -2,7 +2,21 @@
 
 [Build and evidence](README.md) · [Acceptance checks](../product-requirements.md#acceptance-checks) · [Performance](../anatomy/benchmark.md)
 
-**Status** — Internal review only. No participants have been contacted. No observations, specialist sign-off or approval for external testing are on file. The passport, Investigate and the Moon experiment are exploratory features. Test the basic two-room visit first.
+**Status** — Internal review only. No participants have been contacted. No observations, specialist sign-off or approval for external testing are on file. Start with the focused Órbita pilot. The two-room beta follows separately. The existing rock weight comparison is distinct from the planned Moon phases lesson.
+
+## Órbita pilot
+
+Use [#35](https://github.com/caldofran/Whymu/issues/35) alongside the first development build. Install using the [native guide](../../native.md#install-on-a-physical-device) and a protected test profile. Run [O1–O4 as applicable](../product-requirements.md#native-órbita-pilot). Record the revision, catalogue version, hardware model, OS, orientation, language, offline state and input method. Keep simulator checks separate. Repeat the technical check after each fix.
+
+Once an adult has checked the model and controls, offer one short task. Let the child explore before demonstrating. Stop on request. On another day, observe voluntary replay and ask for a different example. Use the privacy rules below. Record the help needed, what the child could demonstrate and a keep, revise or pause decision for each lesson.
+
+| Lesson | Español / English | Device run | Observation and next decision |
+| --- | --- | --- | --- |
+| O1 · Day and night | Haz que sea medianoche en el faro. ¿Qué verá la casa? / Make it midnight at the lighthouse. What will the house see? | Pending | Unobserved |
+| O2 · Moon | Encuentra otra posición donde veamos medio disco brillante. / Find another position where half the disc looks bright. | Pending | Unobserved |
+| O3 · Saturn | Esconde los anillos y recupéralos. ¿Puedes hacerlo con una tapa? / Hide the rings and bring them back. Can you do it with a lid? | Pending | Unobserved |
+
+Pause a misleading model or a build that loses data. If a gesture consistently needs help, revise it and repeat the same task. Choose the next lesson only after reviewing the three outcomes.
 
 ## Prepare the private installation · #15
 

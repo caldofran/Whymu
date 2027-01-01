@@ -4,9 +4,21 @@
 
 ## Primer recorrido que conviene construir
 
-**Propuesta de orden, pendiente de planificación.** El primer corte recorre M01 → S01 → S08 → S09 → S11 → S12 → S14 → S15 → J01 → S23. Sirve para comprobar que un niño puede aprender algo, aplicarlo, guardarlo y enseñarlo después. Incluye la salida directa a los dos modelos existentes. Expandir a los niveles 21, 22, 24 y 25 una vez verificada la mecánica. Mantener el acceso a las funciones de la versión anterior durante la transición.
+**Primera entrega instalable · [#32, La casa](https://github.com/caldofran/Whymu/issues/32).** Entrar por Órbita → Misiones desde [MissionHub](../../Apps/iOS/App/Games/MissionHub.swift) en el esquema Whymu. Añadir una actividad nativa de principio a fin. Reutilizar el perfil, el idioma y el regreso al mapa. El selector solo ofrece los niveles implementados. Inicio, Temas y la nueva colección completa pueden esperar.
 
-| Trabajo y referencias | Punto de partida real | Criterio de aceptación |
+| Entrega | Referencias de interacción | Prueba en el iPad |
+| --- | --- | --- |
+| 1 · [La casa](../product/orbita/luz.md#la-casa) | C01, S08–S15, S20–S22, J07. Aplicar los controles al giro terrestre. | Girar el globo sin mover el Sol. Resolver desde el amanecer de la casa y volver a mostrar las ventanas opuestas. |
+| 2 · [Dos vistas](../product/orbita/visita.md) · [#33](https://github.com/caldofran/Whymu/issues/33) | E08–E09, E13–E14, S09–S15. Ambas vistas comparten una posición lunar. | Conseguir medio disco de dos maneras sin que la sombra terrestre genere las fases. |
+| 3 · [De canto](../product/orbita/saturno.md#de-canto) · [#34](https://github.com/caldofran/Whymu/issues/34) | S05–S15, S20–S23, J07. Moneda y anillos sincronizados. | Recuperar el hueco desde abajo y reproducir el fenómeno con otro objeto. |
+
+Desde la primera entrega, aplicar [O1–O4 según corresponda](../product/product-requirements.md#native-órbita-pilot) y registrar la [prueba física #35](../product/review/family.md#órbita-pilot). Extraer solo los componentes necesarios de las áreas 1, 3, 4 y 5 de la tabla siguiente. Usar los roles semánticos y el catálogo bilingüe. Los ejemplos HTML orientan la interacción. No incrustarlos en la app.
+
+## Integración completa de Laboratorio
+
+Tras evaluar las tres pruebas, decidir qué ampliar. Para la navegación completa, la referencia de Saturno recorre M01 → S01 → S08 → S09 → S11 → S12 → S14 → S15 → J01 → S23. Mantener acceso a los dos modelos existentes. El resto de la misión de Saturno y el catálogo ampliado quedan sujetos a los resultados.
+
+| Área y referencias | Punto de partida real | Criterio de aceptación |
 | --- | --- | --- |
 | 1. Estilos, controles y estados. M01, K07, S20–S22 | [Theme.swift](../../Apps/iOS/App/Theme.swift), [GameTheme.swift](../../Apps/iOS/App/Games/GameTheme.swift), [tokens](tokens.json) | Crear componentes de acción, selección, fila, cabecera y ficha. Probar texto grande, alto contraste y gesto alternativo. Cambiar estilos por flujo, revisando dependencias de las vistas antiguas. |
 | 2. Inicio, temas, colección y perfil. M01–M03, K01, J03 | [WhymuApp.swift](../../Apps/iOS/App/WhymuApp.swift), [MuseumHost.swift](../../Apps/iOS/App/Museum/MuseumHost.swift), [MuseumLobby.swift](../../Apps/iOS/App/Museum/MuseumLobby.swift) | Instalación limpia y actualizada llegan al perfil correcto. Abrir ambos modelos directamente. Restaurar origen, estado y foco. Cargar solo una escena pesada cada vez. |

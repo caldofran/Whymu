@@ -25,6 +25,8 @@ Cada fila es una misión independiente. Cada enlace reúne cinco niveles con una
 
 ### Qué probaría primero
 
+El [hito prioritario de GitHub](https://github.com/caldofran/Whymu/milestone/9) recoge estas tres actividades. Empezar por [La casa, #32](https://github.com/caldofran/Whymu/issues/32), dentro de Whymu. [Probar cada entrega en el iPad](../review/family.md#órbita-pilot) en cuanto esté disponible. Las otras 27 quedan como propuestas.
+
 Una sesión puede ser un solo nivel. Probaría estas tres experiencias en visitas distintas, a elección del niño. Los tiempos son hipótesis para preparar la prueba, sin cuenta atrás.
 
 | Prioridad | Nivel | Qué merece la pena averiguar antes de producir el resto |
