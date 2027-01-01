@@ -77,7 +77,7 @@ final class LessonRecoveryTests: XCTestCase {
     }
 
     func testLargeTextExposesBothPositionsAndAlternativeControls() {
-        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
+        app.launchArguments += ["-LessonReduceMotion", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         app.launch()
         tap("museum.orbita")
         tap("Controles")
@@ -100,6 +100,94 @@ final class LessonRecoveryTests: XCTestCase {
         tap("lesson.check")
         XCTAssertTrue(app.buttons["lesson.save"].waitForExistence(timeout: 8))
         capture("Finding - large text")
+    }
+
+    func testReducedMotionMoonAndSaturnRestoreAfterRelaunch() {
+        app.launchArguments += ["-LessonReduceMotion"]
+        app.launch()
+        tap("language")
+        tap("museum.orbita")
+        tap("missions")
+        tap("open.solar.moon.views")
+        tap("lesson.option.half")
+        tap("lesson.next")
+        tap("lesson.challenge")
+        tap("lesson.stop.1")
+        tap("lesson.hint")
+        tap("lesson.back")
+        tap("open.solar.rings.view")
+        tap("lesson.demo")
+        tap("lesson.option.oval")
+        tap("lesson.demo")
+        tap("lesson.challenge")
+        tap("lesson.stop.2")
+        tap("lesson.check")
+        tap("lesson.save")
+        XCTAssertTrue(app.buttons["lesson.saved"].waitForExistence(timeout: 8))
+        relaunch()
+
+        tap("museum.passport")
+        tap("passport.solar.rings.view")
+        XCTAssertTrue(app.staticTexts["Oval"].firstMatch.waitForExistence(timeout: 8))
+        tap("lesson.show")
+        XCTAssertTrue(app.buttons["lesson.return"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["lesson.profile"].waitForNonExistence(timeout: 5))
+        tap("lesson.compare")
+        tap("lesson.return")
+        tap("lesson.back")
+        tap("passport.close")
+        tap("museum.orbita")
+        tap("missions")
+        tap("open.solar.moon.views")
+        XCTAssertTrue(app.buttons["lesson.stop.1"].wait(for: \.isSelected, toEqual: true, timeout: 8))
+        let moon = app.descendants(matching: .any)["lesson.moon.views"].firstMatch
+        XCTAssertTrue((moon.value as? String)?.contains("Covered") == true)
+        tap("lesson.check")
+        tap("lesson.save")
+        XCTAssertTrue(app.buttons["lesson.saved"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Half the ball"].firstMatch.exists)
+    }
+
+    func testModelsLeaveThePausedMapAndItsSelectionIntact() {
+        app.launch()
+        tap("museum.orbita")
+        tap("objects")
+        tap("object.Earth")
+        XCTAssertTrue(app.buttons["card.close"].waitForExistence(timeout: 8))
+        tap("clock.pause")
+        let play = app.buttons["clock.pause"]
+        XCTAssertTrue(play.wait(for: \.label, toEqual: "Reproducir", timeout: 8))
+        let date = app.buttons["clock.date"].label
+        let earth = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Tierra")).firstMatch
+        let title = earth.label
+        XCTAssertFalse(date.isEmpty)
+        XCTAssertTrue(title.contains("Tierra"))
+        tap("missions")
+        for activity in [lesson, "solar.moon.views", "solar.rings.view"] {
+            tap("open.\(activity)")
+            tap("lesson.demo")
+            tap("lesson.back")
+        }
+        tap("Listo")
+        XCTAssertTrue(play.wait(for: \.label, toEqual: "Reproducir", timeout: 8))
+        XCTAssertEqual(app.buttons["clock.date"].label, date)
+        XCTAssertEqual(earth.label, title)
+    }
+
+    func testLessonStepKeys() {
+        app.launch()
+        tap("museum.orbita")
+        tap("missions")
+        for (activity, start, steps) in [(lesson, 0, 1), ("solar.moon.views", 1, 1), ("solar.rings.view", 0, 5)] {
+            tap("open.\(activity)")
+            let initial = app.buttons["lesson.stop.\(start)"]
+            XCTAssertTrue(initial.wait(for: \.isSelected, toEqual: true, timeout: 8))
+            for _ in 0..<steps { app.typeKey(XCUIKeyboardKey.rightArrow.rawValue, modifierFlags: []) }
+            XCTAssertTrue(app.buttons["lesson.stop.\(start + 1)"].wait(for: \.isSelected, toEqual: true, timeout: 4))
+            for _ in 0..<steps { app.typeKey(XCUIKeyboardKey.leftArrow.rawValue, modifierFlags: []) }
+            XCTAssertTrue(initial.wait(for: \.isSelected, toEqual: true, timeout: 4))
+            tap("lesson.back")
+        }
     }
 
     private func relaunch() {

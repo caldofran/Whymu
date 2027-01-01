@@ -8,7 +8,7 @@ struct HomeScene: View {
     let interactive: Bool
     let onMove: (Double) -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.lessonReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var surface: CGImage?
     @State private var turn: Double?
@@ -63,7 +63,7 @@ struct HomeScene: View {
                     }
                 }
                 if interactive {
-                    OrbitDrag { start, point, ended in
+                    OrbitDrag(step: { onMove(HomeModel.wrapped(position + $0)) }) { start, point, ended in
                         track(start, point, ended, layout)
                     }
                     .frame(height: layout.mapHeight)

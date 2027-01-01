@@ -1,15 +1,50 @@
 import ImageIO
 import SwiftUI
 
-/// A pan beginning on the model belongs to the globe. The sky windows
-/// and the space outside the model remain available for scrolling.
+/// Let the model take a pan while leaving margins for the parent scroll view.
+/// A horizontal track needs its full width, including the thumb at either end.
 struct OrbitDrag: UIViewRepresentable {
+    var reserveEdges = true
+    var step: ((Double) -> Void)?
     let track: (CGPoint, CGPoint, Bool) -> Void
 
     func makeUIView(context: Context) -> PanView { PanView() }
-    func updateUIView(_ uiView: PanView, context: Context) { uiView.track = track }
+    func updateUIView(_ uiView: PanView, context: Context) {
+        uiView.track = track
+        uiView.step = context.environment.isEnabled ? step : nil
+        uiView.reserveEdges = reserveEdges
+    }
 
     final class PanView: UIView, UIGestureRecognizerDelegate {
+        var reserveEdges = true
+        // The free map also handles arrows. Route them to the visible model
+        // while it is active, including when a scroll view surrounds it.
+        var step: ((Double) -> Void)? {
+            didSet {
+                if step == nil, isFirstResponder { resignFirstResponder() }
+                if oldValue == nil, step != nil, window != nil { becomeFirstResponder() }
+            }
+        }
+
+        override var canBecomeFirstResponder: Bool { step != nil }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil, step != nil { becomeFirstResponder() }
+        }
+
+        override var keyCommands: [UIKeyCommand]? {
+            [UIKeyCommand.inputLeftArrow, UIKeyCommand.inputRightArrow].map {
+                let key = UIKeyCommand(input: $0, modifierFlags: [], action: #selector(advance))
+                key.wantsPriorityOverSystemBehavior = true
+                return key
+            }
+        }
+
+        @objc private func advance(_ key: UIKeyCommand) {
+            step?(key.input == UIKeyCommand.inputRightArrow ? 1 : -1)
+        }
+
         var track: ((CGPoint, CGPoint, Bool) -> Void)?
 
         override init(frame: CGRect) {
@@ -24,7 +59,7 @@ struct OrbitDrag: UIViewRepresentable {
 
         override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
             // Reserve the outer edges for scrolling past tall scenes.
-            bounds.insetBy(dx: bounds.width * 0.075, dy: 0).contains(point)
+            bounds.insetBy(dx: reserveEdges ? bounds.width * 0.075 : 0, dy: 0).contains(point)
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,

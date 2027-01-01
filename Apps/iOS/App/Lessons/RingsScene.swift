@@ -7,7 +7,7 @@ struct RingsScene: View {
     let interactive: Bool
     @Binding var preview: Double?
     let onMove: (Double) -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.lessonReduceMotion) private var reduced
 
     var body: some View {
         SaturnDrawing(position: preview ?? position, interactive: interactive)
@@ -47,7 +47,7 @@ struct RingsControl: View {
     let english: Bool
     @Binding var preview: Double?
     let onMove: (Double) -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.lessonReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var stops: [String] { LessonID.rings.words(english).stops }
@@ -121,7 +121,6 @@ struct RingsControl: View {
                 .overlay(Circle().strokeBorder(Lab.controlEdge))
         }
         .hoverEffect(.highlight)
-        .keyboardShortcut(back ? .leftArrow : .rightArrow, modifiers: [])
         .accessibilityLabel(back ? (english ? "Move viewpoint up" : "Subir el punto de vista")
                                   : (english ? "Move viewpoint down" : "Bajar el punto de vista"))
         .accessibilityIdentifier(back ? "lesson.previous" : "lesson.next")
@@ -138,9 +137,15 @@ private struct CameraGesture: View {
     let onMove: (Double) -> Void
     @State private var gesture: RingsModel.Drag?
 
+    private func step(_ delta: Double) {
+        var drag = RingsModel.Drag(start: position, firstCrossing: firstCrossing)
+        onMove(drag.update(position + 10 * delta))
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            OrbitDrag { start, point, ended in
+            let arrows: ((Double) -> Void)? = vertical ? { step($0) } : nil
+            OrbitDrag(reserveEdges: vertical, step: arrows) { start, point, ended in
                 var drag = gesture ?? RingsModel.Drag(start: position, firstCrossing: firstCrossing)
                 let value = vertical
                     ? drag.start + 100 * (point.y - start.y) / max(1, proxy.size.height * 0.68)
@@ -156,10 +161,10 @@ private struct CameraGesture: View {
                 }
             }
             .onTapGesture { location in
+                guard !vertical else { return }
                 var tap = RingsModel.Drag(start: position, firstCrossing: firstCrossing)
                 let track = 100 * (location.x - 23) / max(1, proxy.size.width - 46)
-                let next = position < 50 ? 50.0 : position == 50 ? 100.0 : 0.0
-                onMove(tap.update(vertical ? next : track))
+                onMove(tap.update(track))
             }
         }
         .onDisappear {

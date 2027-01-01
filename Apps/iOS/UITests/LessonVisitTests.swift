@@ -74,7 +74,14 @@ final class LessonVisitTests: XCTestCase {
         tap("lesson.option.half")
         tap("lesson.option.whole")
         capture("Moon-prediction")
-        tap("lesson.next")
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let orbit = app.descendants(matching: .any)["lesson.moon.views"].firstMatch
+            let start = orbit.coordinate(withNormalizedOffset: .init(dx: 0.335, dy: 0.84))
+            start.press(forDuration: 0.15, thenDragTo: orbit.coordinate(withNormalizedOffset: .init(dx: 0.51, dy: 0.53)))
+            XCTAssertTrue(app.buttons["lesson.stop.2"].isSelected)
+        } else {
+            tap("lesson.demo")
+        }
         capture("Moon-full")
         tap("lesson.next")
         tap("lesson.next")
@@ -118,6 +125,11 @@ final class LessonVisitTests: XCTestCase {
         let scene = app.descendants(matching: .any)["lesson.rings.scene"].firstMatch
         XCTAssertTrue(scene.waitForExistence(timeout: 8))
         capture("Saturn-explore")
+        let track = app.descendants(matching: .any)["lesson.rings.slider"].firstMatch
+        let thumb = track.coordinate(withNormalizedOffset: .init(dx: 23 / track.frame.width, dy: 0.5))
+        thumb.press(forDuration: 0.15, thenDragTo: track.coordinate(withNormalizedOffset: .init(dx: 0.93, dy: 0.5)))
+        XCTAssertTrue(app.buttons["lesson.stop.1"].isSelected)
+        tap("lesson.reset")
         let start = scene.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.17))
         start.press(forDuration: 0.15, thenDragTo: scene.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.91)))
         XCTAssertTrue(app.buttons["lesson.stop.1"].isSelected)
@@ -176,6 +188,8 @@ final class LessonVisitTests: XCTestCase {
         }
         if name == "Moon" {
             tap("lesson.cover")
+            XCTAssertEqual(app.buttons["lesson.compare"].label, "Switch position")
+            XCTAssertEqual(app.buttons["lesson.other"].label, "Try the other side")
             tap("lesson.other")
             tap("lesson.cover")
         }

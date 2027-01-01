@@ -9,7 +9,7 @@ struct MoonScene: View {
     var challenge = false
     let onMove: (Double, Int) -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.lessonReduceMotion) private var reduced
     @State private var surface: CGImage?
     @State private var nearSide: CGImage?
     @State private var turn: Double?
@@ -35,7 +35,7 @@ struct MoonScene: View {
                     MoonDrawing(turn: turn ?? position, layout: layout,
                                 surface: surface, nearSide: nearSide, covered: curtain)
                     if interactive {
-                        OrbitDrag { _, point, ended in
+                        OrbitDrag(step: { onMove(MoonModel.wrapped(position + $0), Int($0)) }) { _, point, ended in
                             drag(point, ended, layout)
                         }
                         .frame(width: layout.divider)

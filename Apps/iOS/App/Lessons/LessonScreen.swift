@@ -11,6 +11,7 @@ struct LessonScreen: View {
     @AppStorage("english") private var english = false
     @State private var attempt: LessonAttempt
     @State private var reviewing: Bool
+    @State private var modelRequest = 0
     @State private var leaveUnsaved = false
     @State private var preview: Double?
     @State private var profiles = false
@@ -45,6 +46,15 @@ struct LessonScreen: View {
     }
 
     var body: some View {
+        // Remove the profile and prediction from the hierarchy during a private replay.
+        if showing, let evidence {
+            ShowFinding(lesson: lesson, evidence: evidence, english: english) { showing = false }
+        } else {
+            visit
+        }
+    }
+
+    private var visit: some View {
         GeometryReader { proxy in
             let width = proxy.size.width
             let wide = width >= 1024 && type <= .xxLarge
@@ -52,7 +62,9 @@ struct LessonScreen: View {
             let height = min(540, max(width < 480 ? 330 : 406, min(width * 0.84, proxy.size.height - 284)))
             VStack(spacing: 12) {
                 LessonHeader(back: origin, phase: phase, english: english, profile: players.activeName,
-                             onBack: { if failed != nil { leaveUnsaved = true } else { dismiss() } }, onLanguage: { english.toggle() }, onProfile: { if failed == nil { profiles = true } })
+                             onBack: { if failed != nil { leaveUnsaved = true } else { dismiss() } },
+                             onLanguage: { english.toggle() },
+                             onProfile: { if failed == nil { profiles = true } })
                     .disabled(writing)
                 if let failed {
                     Button(english ? "Couldn’t save. Retry" : "No se pudo guardar. Reintentar") {
@@ -61,37 +73,43 @@ struct LessonScreen: View {
                     .buttonStyle(LabButtonStyle())
                     .accessibilityIdentifier("lesson.retry")
                 }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        if phase != .finding {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("ÓRBITA").font(Lab.font("category")).tracking(1.6).foregroundStyle(Lab.action)
-                                Text(phase == .explore ? words.title : words.challenge)
-                                    .font(Lab.font(wide ? "title" : "section"))
-                                    .accessibilityAddTraits(.isHeader)
+                ScrollViewReader { reader in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            if phase != .finding {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("ÓRBITA").font(Lab.font("category")).tracking(1.6).foregroundStyle(Lab.action)
+                                    Text(phase == .explore ? words.title : words.challenge)
+                                        .font(Lab.font(wide ? "title" : "section"))
+                                        .accessibilityAddTraits(.isHeader)
+                                }
+                            }
+                            let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 32)) :
+                                AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
+                            layout {
+                                if phase == .finding, let evidence {
+                                    FindingCard(lesson: lesson, evidence: evidence, english: english, height: height)
+                                        .id(evidence.id)
+                                    finding(evidence).frame(width: wide ? min(width * 0.36, 386) : nil)
+                                } else {
+                                    model(height).id("model")
+                                    guide.frame(width: wide ? min(width * 0.34, 386) : nil)
+                                }
                             }
                         }
-                        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 32)) :
-                            AnyLayout(VStackLayout(alignment: .leading, spacing: 20))
-                        layout {
-                            if phase == .finding, let evidence {
-                                FindingCard(lesson: lesson, evidence: evidence, english: english, height: height)
-                                finding(evidence).frame(width: wide ? min(width * 0.36, 386) : nil)
-                            } else {
-                                model(height)
-                                guide.frame(width: wide ? min(width * 0.34, 386) : nil)
-                            }
-                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, 28)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 28)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .id(phase)
+                    .allowsHitTesting(!writing)
+                    .disabled(profiles || failed != nil)
+                    .onChange(of: modelRequest) {
+                        if !wide { reader.scrollTo("model", anchor: .top) }
+                    }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .id(phase)
-                .allowsHitTesting(!writing)
-                .disabled(profiles || showing || failed != nil)
             }
-            .accessibilityHidden(showing || profiles)
+            .accessibilityHidden(profiles)
             .padding(.horizontal, inset)
             .padding(.top, 8)
         }
@@ -102,11 +120,6 @@ struct LessonScreen: View {
             Button(english ? "Leave" : "Salir", role: .destructive) { dismiss() }
         }
         .sheet(isPresented: $profiles) { ProfilePicker(english: english) }
-        .fullScreenCover(isPresented: $showing) {
-            if let evidence {
-                ShowFinding(lesson: lesson, evidence: evidence, english: english)
-            }
-        }
         .confirmationDialog(english ? "Remove from saved findings?" : "¿Quitar de mis hallazgos?",
                             isPresented: $confirmRemoval, titleVisibility: .visible) {
             Button(english ? "Remove" : "Quitar", role: .destructive) { persist(.remove) }
@@ -157,6 +170,7 @@ struct LessonScreen: View {
                 }
                 Button {
                     move(demoPosition)
+                    modelRequest += 1
                 } label: {
                     Label(demoTitle, systemImage: "play.fill")
                 }
@@ -229,6 +243,7 @@ struct LessonScreen: View {
             Button(english ? "Skip prediction" : "Seguir sin elegir") {
                 attempt.prediction = nil
                 move(demoPosition)
+                modelRequest += 1
             }
             .font(Lab.font("control"))
             .foregroundStyle(Lab.action)
@@ -246,7 +261,7 @@ struct LessonScreen: View {
             : (english ? "Move the Moon, then check behind the curtain." : "Mueve la Luna. Después comprueba qué hay tras la cortina.")
         GuidePanel(title: english ? "What do you think?" : "¿Qué crees?",
                    text: feedback ?? instruction,
-                   action: attempt.hints > 0 ? words.hints[min(2, attempt.hints) - 1] : nil, english: english)
+                   action: attempt.hints > 0 ? words.hints[min(2, attempt.hints) - 1] : nil, english: english, spokenPrompt: words.challenge)
         if lesson == .home {
             ChoiceGroup(options: [
                 LessonOption(id: "day", title: words.options["day"]!, symbol: "sun.max.fill"),
@@ -262,6 +277,7 @@ struct LessonScreen: View {
                 persist(.resolve)
             } else {
                 attempt.checked = true
+                modelRequest += 1
                 persist(.draft)
             }
         } label: {
@@ -306,7 +322,7 @@ struct LessonScreen: View {
                     Image(systemName: "arrow.right").foregroundStyle(Lab.action)
                     Spacer()
                     VStack {
-                        Text(lesson == .rings ? (english ? "From below" : "Desde abajo") : (english ? "Sunlit" : "Con luz")).foregroundStyle(Lab.secondary)
+                        Text(lesson == .rings ? (english ? "From below" : "Desde abajo") : (english ? "Sunlit at full Moon" : "Con luz en luna llena")).foregroundStyle(Lab.secondary)
                         Text(words.options[lesson == .rings ? "oval" : "half"]!)
                     }
                 }

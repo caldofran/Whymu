@@ -234,10 +234,12 @@ final class PlayerStore {
     private(set) var isLoading = true
     private(set) var syncEnabled = false
     private(set) var localSaveFailed = false
+    private var unreadableSelection: UUID?
     private(set) var cloudStatus = CloudStatus.off
 
     var activeProfile: ExplorerProfile? {
-        profiles.first { $0.id == activeID } ?? profiles.first
+        if let activeID, activeID == unreadableSelection { return nil }
+        return profiles.first { $0.id == activeID } ?? profiles.first
     }
 
     var activeName: String {
@@ -357,7 +359,7 @@ final class PlayerStore {
     func ensureLessonOwner() -> UUID? {
         guard !isLoading, persistence != nil else { return nil }
         // Never redirect an unreadable active explorer to another family member.
-        if localSaveFailed, let activeID, activeProfile?.id != activeID { return nil }
+        if let activeID, activeID == unreadableSelection { return nil }
         if let profile = activeProfile {
             if activeID != profile.id { select(profile.id) }
             return profile.id
@@ -469,6 +471,7 @@ final class PlayerStore {
 
     private func updateActive(_ changes: (inout ExplorerProfile) -> Void) {
         guard !isLoading else { return }
+        if let activeID, activeID == unreadableSelection { return }
         let original = activeProfile ?? ExplorerProfile()
         var edited = original
         changes(&edited)
@@ -494,6 +497,10 @@ final class PlayerStore {
             persistence = store
             profiles = loaded.profiles
             localSaveFailed = loaded.hasUnreadableRows
+            if loaded.hasUnreadableRows, let activeID, !profiles.contains(where: { $0.id == activeID }) {
+                // Require an explicit selection instead of showing a sibling’s work.
+                unreadableSelection = activeID
+            }
             sortProfiles()
         } catch {
             localSaveFailed = true

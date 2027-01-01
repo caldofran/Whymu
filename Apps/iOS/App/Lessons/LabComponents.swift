@@ -1,6 +1,15 @@
 import AVFoundation
 import SwiftUI
 
+extension EnvironmentValues {
+    var lessonReduceMotion: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-LessonReduceMotion") { return true }
+        #endif
+        return accessibilityReduceMotion
+    }
+}
+
 // Native adapter for docs/design/tokens.json. Rounded system styles follow Dynamic Type.
 enum Lab {
     static let canvas = color(0x11141B)
@@ -42,7 +51,7 @@ struct LabButtonStyle: ButtonStyle {
     var primary = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.isFocused) private var focused
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lessonReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -241,6 +250,7 @@ struct GuidePanel: View {
     let text: String
     let action: String?
     let english: Bool
+    var spokenPrompt: String? = nil
     @AppStorage("museum.showGuide") private var showGuide = true
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isEnabled) private var enabled
@@ -249,7 +259,7 @@ struct GuidePanel: View {
     @State private var unavailable = false
 
     private var script: String {
-        [title, text, action].compactMap { $0 }.joined(separator: "\n")
+        [spokenPrompt ?? title, text, action].compactMap { $0 }.joined(separator: "\n")
     }
 
     var body: some View {

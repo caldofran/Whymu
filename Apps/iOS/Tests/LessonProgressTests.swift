@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import SwiftData
 @testable import Whymu
 
 @MainActor
@@ -12,6 +13,40 @@ private final class LessonCloud: ExplorerCloudStore {
 
 @MainActor
 struct LessonProgressTests {
+    @Test func anUnreadableActiveProfileDoesNotExposeTheNextExplorersFindings() async throws {
+        let suite = "LessonProgressTests." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let url = directory.appendingPathComponent("OrbitaExplorers.store")
+        let missing = UUID()
+        var sibling = ExplorerProfile()
+        var completed = LessonAttempt(.moon)
+        completed.answer = 1
+        sibling.lessons = [LessonID.moon.id: LessonProgress(saved: LessonEvidence(.moon, attempt: completed))]
+        do {
+            let schema = Schema([LocalExplorer.self])
+            let config = ModelConfiguration("OrbitaExplorers", schema: schema, url: url, cloudKitDatabase: .none)
+            let store = try ModelContainer(for: schema, configurations: [config])
+            store.mainContext.insert(LocalExplorer(id: missing, payload: Data()))
+            store.mainContext.insert(LocalExplorer(id: sibling.id, payload: try JSONEncoder().encode(sibling)))
+            try store.mainContext.save()
+        }
+        defaults.set(missing.uuidString, forKey: "orbita.activeExplorer")
+        let players = PlayerStore(storeURL: url, defaults: defaults)
+        players.discover("ISS")
+        await players.load()
+        #expect(players.activeProfile == nil && players.ensureLessonOwner() == nil)
+        #expect(players.lesson(.moon).saved == nil)
+        players.select(sibling.id)
+        #expect(players.lesson(.moon).saved?.id == completed.id)
+        #expect(players.activeProfile?.discoveries.isEmpty == true)
+    }
+
     @Test func aDraftBelongsToItsOwnerEvenWhenAnotherExplorerIsActive() async throws {
         let suite = "LessonProgressTests." + UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))

@@ -58,7 +58,6 @@ struct ModelControl: View {
                 .background(Lab.raised, in: Circle())
                 .overlay(Circle().strokeBorder(Lab.controlEdge))
         }
-        .keyboardShortcut(back ? .leftArrow : .rightArrow, modifiers: [])
         .accessibilityLabel(lesson == .moon
                             ? (back ? (english ? "One step back" : "Un paso atrás") : (english ? "One step forward" : "Un paso adelante"))
                             : back ? (english ? "Quarter turn back" : "Retroceder un cuarto de vuelta") :
