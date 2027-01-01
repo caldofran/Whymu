@@ -2,6 +2,8 @@
 
 [Vision](vision.md) · [Family beta requirements](product-requirements.md) · [Roadmap](roadmap.md)
 
+For a worked example, see the [proposed solar system curriculum](orbita/README.md) and [two views of the Moon](orbita/visita.md). The editorial notes are in Spanish, with child-facing prompts in Spanish and English.
+
 ## Start with a question
 
 For new guided levels, follow the [Laboratorio learning contract](../design/learning.md). Let the child manipulate the concept with Pliegue before an independent challenge. A prediction can be skipped. Completing a level and saving a finding are separate actions.
