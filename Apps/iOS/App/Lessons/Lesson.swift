@@ -1,0 +1,103 @@
+import Foundation
+
+struct LessonContent: Decodable, Sendable {
+    let id: String
+    let version: Int
+    let es, en: Script
+
+    struct Script: Decodable, Sendable {
+        let title, question, action, caption, challenge, finding, show: String
+        let observations, feedback, options: [String: String]
+        let hints, stops: [String]
+    }
+}
+
+enum LessonID: String, CaseIterable, Identifiable, Sendable {
+    case home = "solar.light.home"
+
+    var id: String { rawValue }
+    var content: LessonContent {
+        // Each bundled model has exactly one bilingual script, checked in tests.
+        Catalog.shared.lessons.first { $0.id == rawValue }!
+    }
+
+    var version: Int { content.version }
+    func words(_ english: Bool) -> LessonContent.Script { english ? content.en : content.es }
+
+    var bodyID: String {
+        switch self {
+        case .home: "Earth"
+        }
+    }
+
+    var initial: Double {
+        switch self {
+        case .home: 0
+        }
+    }
+
+    var start: Double {
+        switch self {
+        case .home: 3
+        }
+    }
+
+    var reference: Double {
+        switch self {
+        case .home: 2
+        }
+    }
+
+    func accepts(_ attempt: LessonAttempt) -> Bool {
+        switch self {
+        case .home: HomeModel.accepts(attempt.answer, choice: attempt.choice)
+        }
+    }
+
+    func feedback(_ attempt: LessonAttempt) -> String {
+        switch self {
+        case .home:
+            if attempt.choice == nil { return "choose" }
+            return attempt.answer == 0 ? "sky" : "turn"
+        }
+    }
+
+    func observation(_ position: Double) -> String {
+        switch self {
+        case .home: ["noon", "sunset", "midnight", "sunrise"][Int(HomeModel.wrapped(position))]
+        }
+    }
+
+    func observed(_ attempt: LessonAttempt) -> Bool {
+        switch self {
+        case .home: attempt.observations.contains("midnight")
+        }
+    }
+}
+
+extension LessonAttempt {
+    var position: Double { phase == .explore ? exploration : answer }
+    var covered: Bool { phase == .challenge && !checked }
+
+    mutating func move(_ lesson: LessonID, to value: Double) {
+        if phase == .explore {
+            exploration = value
+            observations.insert(lesson.observation(value))
+        } else if phase == .challenge {
+            answer = value
+            checked = false
+        }
+    }
+
+    mutating func reset(_ lesson: LessonID) {
+        if phase == .explore {
+            exploration = lesson.initial
+            observations.removeAll()
+            prediction = nil
+        } else {
+            answer = lesson.start
+            choice = nil
+            checked = false
+        }
+    }
+}
