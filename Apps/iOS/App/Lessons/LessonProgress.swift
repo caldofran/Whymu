@@ -62,7 +62,7 @@ struct LessonProgress: Codable, Equatable, Sendable {
         _ lesson: LessonID, attempt next: LessonAttempt, resolve: Bool, save: Bool, remove: Bool
     ) -> Bool {
         guard next.activityID == lesson.rawValue, next.version == lesson.version,
-              next.exploration.isFinite, next.answer.isFinite else { return false }
+              lesson.valid(next.exploration), lesson.valid(next.answer) else { return false }
         switch (resolve, save, remove) {
         case (false, false, false):
             // A delayed autosave cannot move a completed attempt back into its challenge.

@@ -25,8 +25,13 @@ struct LessonScreen: View {
         self.owner = owner
         self.passport = passport
         _reviewing = State(initialValue: passport)
-        let draft = progress.attempt
-        _attempt = State(initialValue: draft?.version == lesson.version ? draft! : LessonAttempt(lesson))
+        if let draft = progress.attempt, draft.version == lesson.version, draft.activityID == lesson.id,
+           lesson.valid(draft.exploration), lesson.valid(draft.answer),
+           draft.phase != .finding || progress.resolution != nil {
+            _attempt = State(initialValue: draft)
+        } else {
+            _attempt = State(initialValue: LessonAttempt(lesson))
+        }
     }
 
     private var words: LessonContent.Script { lesson.words(english) }
@@ -119,7 +124,8 @@ struct LessonScreen: View {
                 persist(.draft)
             }, english: english) {
                 LessonModel(lesson: lesson, position: attempt.position, covered: attempt.covered,
-                            english: english, onMove: move)
+                            english: english, direction: attempt.direction, challenge: phase == .challenge,
+                            onDirection: { attempt.direction = $0 }, onMove: move)
             }
             .frame(height: type.isAccessibilitySize ? height + 160 : height)
             ModelControl(lesson: lesson, attempt: attempt, english: english, move: move)
@@ -128,19 +134,24 @@ struct LessonScreen: View {
     }
 
     private var modelLabel: String {
-        if attempt.covered { return english ? "House position" : "Posición de la casa" }
-        return words.stops[Int(attempt.position)]
+        if attempt.covered {
+            return lesson == .home ? (english ? "House position" : "Posición de la casa")
+                : (english ? "Moon position" : "Posición de la Luna")
+        }
+        return lesson.label(attempt.position, english: english)
     }
 
     private var guide: some View {
         VStack(alignment: .leading, spacing: 16) {
             if phase == .explore {
-                GuidePanel(title: words.question, text: words.observations[lesson.observation(attempt.position)] ?? "",
-                           action: words.action, english: english)
+                GuidePanel(title: words.question, text: observationText, action: lesson.observed(attempt) ? nil : words.action, english: english)
+                if let question = words.prediction, attempt.position == lesson.initial {
+                    prediction(question)
+                }
                 Button {
-                    move(lesson.reference)
+                    move(attempt.position == lesson.reference ? lesson.initial : lesson.reference)
                 } label: {
-                    Label(english ? "Show me midnight" : "Ver la medianoche", systemImage: "play.fill")
+                    Label(demoTitle, systemImage: "play.fill")
                 }
                 .buttonStyle(LabButtonStyle())
                 .accessibilityIdentifier("lesson.demo")
@@ -164,22 +175,72 @@ struct LessonScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var demoTitle: String {
+        let back = attempt.position == lesson.reference
+        switch lesson {
+        case .home:
+            return back ? (english ? "Back to noon" : "Volver al mediodía") :
+                          (english ? "Show me midnight" : "Ver la medianoche")
+        case .moon:
+            return back ? (english ? "Back to first quarter" : "Volver al cuarto creciente") :
+                          (english ? "Show full Moon" : "Ver la luna llena")
+        }
+    }
+
+    private var observationText: String {
+        var key = lesson.observation(attempt.position)
+        if key == "full", let prediction = attempt.prediction {
+            key += prediction == "half" ? "Half" : "Whole"
+        }
+        return words.observations[key] ?? ""
+    }
+
+    private func prediction(_ question: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(question).font(Lab.font("control"))
+            ChoiceGroup(options: [
+                LessonOption(id: "half", title: words.options["half"]!, symbol: "circle.lefthalf.filled"),
+                LessonOption(id: "whole", title: words.options["whole"]!, symbol: "circle.fill")
+            ], selection: attempt.prediction) { prediction in
+                attempt.prediction = prediction
+                persist(.draft)
+            }
+            Button(english ? "Skip prediction" : "Seguir sin elegir") {
+                attempt.prediction = nil
+                move(lesson.reference)
+            }
+            .font(Lab.font("control"))
+            .foregroundStyle(Lab.action)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("lesson.skip")
+        }
+    }
+
     @ViewBuilder private var challenge: some View {
         let feedback = attempt.checked ? words.feedback[lesson.feedback(attempt)] : nil
+        let instruction = lesson == .home
+            ? (english ? "Turn Earth. Pick a sky for the house." : "Gira la Tierra. Elige un cielo para la casa.")
+            : (english ? "Move the Moon, then check behind the curtain." : "Mueve la Luna. Después comprueba qué hay tras la cortina.")
         GuidePanel(title: english ? "What do you think?" : "¿Qué crees?",
-                   text: feedback ?? (english ? "Turn Earth. Pick a sky for the house." : "Gira la Tierra. Elige un cielo para la casa."),
+                   text: feedback ?? instruction,
                    action: attempt.hints > 0 ? words.hints[min(2, attempt.hints) - 1] : nil, english: english)
-        ChoiceGroup(options: [
-            LessonOption(id: "day", title: words.options["day"]!, symbol: "sun.max.fill"),
-            LessonOption(id: "night", title: words.options["night"]!, symbol: "moon.stars.fill")
-        ], selection: attempt.choice) { choice in
-            attempt.choice = choice
-            attempt.checked = false
-            persist(.draft)
+        if lesson == .home {
+            ChoiceGroup(options: [
+                LessonOption(id: "day", title: words.options["day"]!, symbol: "sun.max.fill"),
+                LessonOption(id: "night", title: words.options["night"]!, symbol: "moon.stars.fill")
+            ], selection: attempt.choice) { choice in
+                attempt.choice = choice
+                attempt.checked = false
+                persist(.draft)
+            }
         }
         Button {
-            attempt.checked = true
-            persist(lesson.accepts(attempt) ? .resolve : .draft)
+            if lesson.accepts(attempt) {
+                persist(.resolve)
+            } else {
+                attempt.checked = true
+                persist(.draft)
+            }
         } label: {
             Text(english ? "Check" : "Comprobar").frame(maxWidth: .infinity)
         }
@@ -212,6 +273,24 @@ struct LessonScreen: View {
             Label(english ? "Challenge solved" : "Reto resuelto", systemImage: "checkmark.circle")
                 .font(Lab.font("control")).foregroundStyle(Lab.action)
             GuidePanel(title: words.title, text: words.finding, action: nil, english: english)
+            if let key = evidence.prediction, let prediction = words.options[key] {
+                HStack {
+                    VStack {
+                        Text(english ? "My prediction" : "Mi predicción").foregroundStyle(Lab.secondary)
+                        Text(prediction)
+                    }
+                    Spacer()
+                    Image(systemName: "arrow.right").foregroundStyle(Lab.action)
+                    Spacer()
+                    VStack {
+                        Text(english ? "Sunlit" : "Con luz").foregroundStyle(Lab.secondary)
+                        Text(words.options["half"]!)
+                    }
+                }
+                .font(Lab.font("meta"))
+                .padding(16)
+                .background(Lab.surface, in: .rect(cornerRadius: 18))
+            }
             Button {
                 showing = true
             } label: {

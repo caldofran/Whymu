@@ -381,16 +381,25 @@ struct ChoiceGroup: View {
         ForEach(options) { option in
             let selected = selection == option.id
             Button { onSelect(option.id) } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: option.symbol).font(.title2)
-                        .accessibilityHidden(true)
+                let layout = compact ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    HStack(spacing: 8) {
+                        Image(systemName: option.symbol).font(.title2)
+                        if compact {
+                            Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                                .foregroundStyle(selected ? Lab.action : Lab.controlEdge)
+                        }
+                    }
+                    .accessibilityHidden(true)
                     Text(option.title)
                         .font(Lab.font("control"))
                         .fixedSize(horizontal: compact, vertical: true)
-                    Spacer(minLength: 0)
-                    Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                        .foregroundStyle(selected ? Lab.action : Lab.controlEdge)
-                        .accessibilityHidden(true)
+                    if !compact {
+                        Spacer(minLength: 0)
+                        Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                            .foregroundStyle(selected ? Lab.action : Lab.controlEdge)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .foregroundStyle(selected ? Lab.action : Lab.label)
                 .padding(14)

@@ -26,6 +26,7 @@ final class LessonVisitTests: XCTestCase {
     }
 
     private func capture(_ name: String) {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.45))
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
@@ -36,7 +37,11 @@ final class LessonVisitTests: XCTestCase {
         tap("open.solar.light.home")
         XCTAssertTrue(app.buttons["lesson.reset"].waitForExistence(timeout: 8))
         capture("Earth-explore")
-        tap("lesson.next")
+        let globe = app.descendants(matching: .any)["lesson.home.globe"].firstMatch
+        let start = globe.coordinate(withNormalizedOffset: .init(dx: 0.62, dy: 0.355))
+        start.press(forDuration: 0.1, thenDragTo: globe.coordinate(withNormalizedOffset: .init(dx: 0.80, dy: 0.355)))
+        XCTAssertTrue(app.buttons["lesson.stop.1"].isSelected)
+        capture("Earth-sunset")
         tap("lesson.next")
         XCTAssertTrue(app.buttons["lesson.challenge"].waitForExistence(timeout: 4))
         capture("Earth-midnight")
@@ -64,6 +69,50 @@ final class LessonVisitTests: XCTestCase {
         finish("Earth")
     }
 
+    func testMoonViews() {
+        tap("open.solar.moon.views")
+        tap("lesson.option.half")
+        tap("lesson.option.whole")
+        capture("Moon-prediction")
+        tap("lesson.next")
+        capture("Moon-full")
+        tap("lesson.next")
+        tap("lesson.next")
+        tap("lesson.next")
+        tap("lesson.challenge")
+        let views = app.descendants(matching: .any)["lesson.moon.views"].firstMatch
+        XCTAssertTrue((views.value as? String)?.contains("Tapada") == true)
+        XCTAssertFalse(app.staticTexts["Luna llena"].exists)
+        capture("Moon-challenge")
+        tap("lesson.check")
+        capture("Moon-retry")
+        tap("lesson.stop.0")
+        XCTAssertTrue((views.value as? String)?.contains("Tapada") == true)
+        tap("lesson.check")
+        tap("lesson.hint")
+        capture("Moon-hint")
+        tap("lesson.stop.3")
+        tap("lesson.explore")
+        tap("lesson.language")
+        tap("lesson.challenge")
+        XCTAssertTrue(app.buttons["lesson.stop.3"].isSelected)
+        XCTAssertTrue((views.value as? String)?.contains("Covered") == true)
+        XCTAssertFalse(app.staticTexts["Third quarter"].exists)
+        device.orientation = .portrait
+        tap("lesson.check")
+        finish("Moon")
+    }
+
+    func testOtherQuarterAfterSkippingPrediction() {
+        tap("open.solar.moon.views")
+        tap("lesson.skip")
+        tap("lesson.challenge")
+        tap("lesson.previous")
+        tap("lesson.check")
+        XCTAssertTrue(app.buttons["lesson.save"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Mi predicción"].exists)
+    }
+
     private func finish(_ name: String) {
         XCTAssertTrue(app.buttons["lesson.save"].waitForExistence(timeout: 6))
         capture(name + "-finding")
@@ -73,6 +122,11 @@ final class LessonVisitTests: XCTestCase {
         tap("lesson.show")
         XCTAssertTrue(app.buttons["lesson.return"].waitForExistence(timeout: 5))
         tap("lesson.compare")
+        if name == "Moon" {
+            tap("lesson.cover")
+            tap("lesson.other")
+            tap("lesson.cover")
+        }
         capture(name + "-show")
         tap("lesson.return")
         tap("lesson.replay")

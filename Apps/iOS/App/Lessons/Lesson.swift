@@ -7,6 +7,7 @@ struct LessonContent: Decodable, Sendable {
 
     struct Script: Decodable, Sendable {
         let title, question, action, caption, challenge, finding, show: String
+        let prediction: String?
         let observations, feedback, options: [String: String]
         let hints, stops: [String]
     }
@@ -14,6 +15,7 @@ struct LessonContent: Decodable, Sendable {
 
 enum LessonID: String, CaseIterable, Identifiable, Sendable {
     case home = "solar.light.home"
+    case moon = "solar.moon.views"
 
     var id: String { rawValue }
     var content: LessonContent {
@@ -27,30 +29,35 @@ enum LessonID: String, CaseIterable, Identifiable, Sendable {
     var bodyID: String {
         switch self {
         case .home: "Earth"
+        case .moon: "Moon"
         }
     }
 
     var initial: Double {
         switch self {
         case .home: 0
+        case .moon: 1
         }
     }
 
     var start: Double {
         switch self {
         case .home: 3
+        case .moon: 2
         }
     }
 
     var reference: Double {
         switch self {
         case .home: 2
+        case .moon: 2
         }
     }
 
     func accepts(_ attempt: LessonAttempt) -> Bool {
         switch self {
         case .home: HomeModel.accepts(attempt.answer, choice: attempt.choice)
+        case .moon: MoonModel.accepts(attempt.answer)
         }
     }
 
@@ -59,18 +66,31 @@ enum LessonID: String, CaseIterable, Identifiable, Sendable {
         case .home:
             if attempt.choice == nil { return "choose" }
             return attempt.answer == 0 ? "sky" : "turn"
+        case .moon: return observation(attempt.answer)
         }
     }
 
     func observation(_ position: Double) -> String {
         switch self {
         case .home: ["noon", "sunset", "midnight", "sunrise"][Int(HomeModel.wrapped(position))]
+        case .moon: ["new", "first", "full", "last"][Int(MoonModel.wrapped(position))]
         }
+    }
+
+    func valid(_ position: Double) -> Bool {
+        (0...3).contains(position) && position.rounded() == position
+    }
+
+    func label(_ value: Double, english: Bool) -> String {
+        guard valid(value) else { return words(english).title }
+        let stop = words(english).stops[Int(value)]
+        return self == .home ? (english ? "House · " : "Casa · ") + stop : stop
     }
 
     func observed(_ attempt: LessonAttempt) -> Bool {
         switch self {
         case .home: attempt.observations.contains("midnight")
+        case .moon: attempt.observations.contains("full")
         }
     }
 }
@@ -80,6 +100,10 @@ extension LessonAttempt {
     var covered: Bool { phase == .challenge && !checked }
 
     mutating func move(_ lesson: LessonID, to value: Double) {
+        if lesson == .moon {
+            let delta = MoonModel.delta(from: position, to: value, direction: direction)
+            if delta != 0 { direction = delta > 0 ? 1 : -1 }
+        }
         if phase == .explore {
             exploration = value
             observations.insert(lesson.observation(value))

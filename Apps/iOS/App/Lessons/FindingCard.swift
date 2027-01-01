@@ -7,25 +7,56 @@ struct FindingCard: View {
     let height: CGFloat
     var sharing = false
     @State private var reference = false
+    @State private var covered = false
+    @State private var otherQuarter = false
+
+    private var compare: String {
+        switch lesson {
+        case .home: english ? "Compare the two noons" : "Comparar los dos mediodías"
+        case .moon: reference ? (english ? "Back to the quarter" : "Volver al cuarto") :
+                              (english ? "Compare with full Moon" : "Comparar con la luna llena")
+        }
+    }
 
     var body: some View {
         let words = lesson.words(english)
-        let position = reference ? evidence.reference : evidence.result
+        let position = reference ? evidence.reference : otherQuarter ? 4 - evidence.result : evidence.result
+        let label = covered ? (english ? "Covered" : "Tapada") : lesson.label(position, english: english)
         VStack(spacing: 16) {
-            ExperimentCanvas(label: words.stops[Int(position)], caption: words.caption, reset: nil, english: english) {
-                LessonModel(lesson: lesson, position: position, covered: false, english: english)
+            ExperimentCanvas(label: label, caption: words.caption, reset: nil, english: english) {
+                LessonModel(lesson: lesson, position: position, covered: covered, english: english)
             }
             .frame(height: height)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { actions }
+                VStack(spacing: 12) { actions }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var actions: some View {
             Button {
                 reference.toggle()
             } label: {
-                Label(english ? "Compare the two noons" : "Comparar los dos mediodías",
+                Label(compare,
                       systemImage: "arrow.left.arrow.right")
             }
             .buttonStyle(LabButtonStyle())
             .accessibilityIdentifier(sharing ? "lesson.compare" : "lesson.evidence")
-        }
-        .frame(maxWidth: .infinity)
+            if lesson == .moon && sharing {
+                Button(covered ? (english ? "Uncover" : "Destapar") : (english ? "Cover" : "Tapar")) {
+                    covered.toggle()
+                }
+                .buttonStyle(LabButtonStyle())
+                .accessibilityIdentifier("lesson.cover")
+                Button(english ? "Other quarter" : "Otro cuarto") {
+                    reference = false
+                    otherQuarter.toggle()
+                }
+                .buttonStyle(LabButtonStyle())
+                .accessibilityIdentifier("lesson.other")
+            }
     }
 }
 

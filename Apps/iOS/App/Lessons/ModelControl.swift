@@ -5,10 +5,19 @@ struct LessonModel: View {
     let position: Double
     let covered: Bool
     let english: Bool
+    var direction = 1
+    var challenge = false
+    var onDirection: ((Int) -> Void)?
     var onMove: ((Double) -> Void)?
 
     @ViewBuilder var body: some View {
         switch lesson {
+        case .moon:
+            MoonScene(position: position, covered: covered, english: english, interactive: onMove != nil,
+                      direction: direction, challenge: challenge) { value, sense in
+                onDirection?(sense)
+                onMove?(value)
+            }
         case .home:
             HomeScene(position: position, covered: covered, english: english, interactive: onMove != nil) { onMove?($0) }
         }
@@ -39,13 +48,15 @@ struct ModelControl: View {
         return Button {
             move(HomeModel.wrapped(attempt.position + Double(delta)))
         } label: {
-            Image(systemName: back ? "chevron.left" : "chevron.right")
+            Image(systemName: back ? "arrow.clockwise" : "arrow.counterclockwise")
                 .frame(width: 48, height: 48)
                 .background(Lab.raised, in: Circle())
                 .overlay(Circle().strokeBorder(Lab.controlEdge))
         }
         .keyboardShortcut(back ? .leftArrow : .rightArrow, modifiers: [])
-        .accessibilityLabel(back ? (english ? "Quarter turn back" : "Retroceder un cuarto de vuelta") :
+        .accessibilityLabel(lesson == .moon
+                            ? (back ? (english ? "One step back" : "Un paso atrás") : (english ? "One step forward" : "Un paso adelante"))
+                            : back ? (english ? "Quarter turn back" : "Retroceder un cuarto de vuelta") :
                                 (english ? "Quarter turn forward" : "Avanzar un cuarto de vuelta"))
         .accessibilityIdentifier(back ? "lesson.previous" : "lesson.next")
     }
@@ -54,23 +65,33 @@ struct ModelControl: View {
         ForEach(0..<4) { index in
             let selected = Double(index) == attempt.position
             let name = lesson.words(english).stops[index]
-            let text = attempt.covered ? ["←", "↓", "→", "↑"][index] : name
+            let spatial = attempt.phase == .challenge
+            let text = spatial ? ["←", "↓", "→", "↑"][index] : name
             Button { move(Double(index)) } label: {
-                Text(text)
+                HStack(spacing: 4) {
+                    if spatial {
+                        Image(systemName: lesson == .home ? "house.fill" : "moon.fill").font(.caption)
+                    }
+                    Text(text)
+                }
                     .padding(.horizontal, 8)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(selected ? Lab.action : Lab.label)
                     .background(selected ? Lab.selection : Lab.surface, in: Capsule())
                     .overlay(Capsule().strokeBorder(selected ? Lab.action : Lab.controlEdge, lineWidth: selected ? 2.5 : 1))
             }
-            .accessibilityLabel(attempt.covered ? housePosition(index) : name)
+            .accessibilityLabel(spatial ? spatialPosition(index) : name)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("lesson.stop.\(index)")
         }
     }
 
-    private func housePosition(_ index: Int) -> String {
-        english ? ["House on left", "House below", "House on right", "House above"][index]
+    private func spatialPosition(_ index: Int) -> String {
+        if lesson == .moon {
+            return english ? ["Left of Earth", "Below Earth", "Right of Earth", "Above Earth"][index]
+                : ["A la izquierda de la Tierra", "Debajo de la Tierra", "A la derecha de la Tierra", "Encima de la Tierra"][index]
+        }
+        return english ? ["House on left", "House below", "House on right", "House above"][index]
             : ["Casa a la izquierda", "Casa abajo", "Casa a la derecha", "Casa arriba"][index]
     }
 }
