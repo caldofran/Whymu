@@ -4,6 +4,8 @@
 
 ## Start with a question
 
+For new guided levels, follow the [Laboratorio learning contract](../design/learning.md). Let the child manipulate the concept with Pliegue before an independent challenge. A prediction can be skipped. Completing a level and saving a finding are separate actions.
+
 A good exhibit lets children act before they have to read. Build each experience around a question, a change the child controls and a result they can describe. Give them a way to undo the change, slow it down and try a different idea.
 
 | Moment | Anatomy | Órbita |

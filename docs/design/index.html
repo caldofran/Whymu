@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Laboratorio · Sistema de diseño de Whymu</title>
+    <link rel="icon" href="assets/Pliegue.svg" />
+    <link rel="stylesheet" href="generated/theme.css" />
+    <link rel="stylesheet" href="system.css" />
+  </head>
+  <body>
+    <header>
+      <div class="row wide">
+        <a href="#inicio" class="brand"
+          ><img width="58" height="48" src="assets/Pliegue.svg" alt="" />Whymu</a
+        >
+        <nav>
+          <a href="#rutas">Recorridos</a><a href="#componentes">Componentes</a
+          ><a href="#fundamentos">Fundamentos</a>
+        </nav>
+        <a href="boards.html#M01" class="button secondary">Ver pantallas ↗</a>
+      </div>
+    </header>
+    <main id="inicio">
+      <section class="hero">
+        <div>
+          <small>Diseño de producto · iPad</small>
+          <h1>Laboratorio</h1>
+          <p>Una pregunta, un modelo que se puede tocar y una idea que el niño pueda explicar.</p>
+          <div class="row">
+            <a class="button primary" href="saturn.html#nivel-23"
+              >Probar Saturno <span aria-hidden="true">→</span></a
+            >
+            <a href="boards.html#S09">Medir la escena ↗</a>
+          </div>
+        </div>
+        <figure>
+          <div id="planet"></div>
+          <figcaption>
+            <span>De lado</span
+            ><input
+              id="view"
+              aria-label="Cambiar la vista de los anillos"
+              type="range"
+              min="0"
+              max="100"
+              value="70"
+            /><span>Desde arriba</span>
+          </figcaption>
+        </figure>
+      </section>
+      <section id="rutas">
+        <div class="row wide">
+          <h2>Recorridos</h2>
+          <a href="catalogue.html">Explorar el catálogo de prueba ↗</a>
+        </div>
+        <div class="routes" id="destinations"></div>
+      </section>
+      <section id="componentes">
+        <small>Patrones interactivos</small>
+        <h2>Componentes y estados</h2>
+        <p>
+          Prueba una predicción, cambia la respuesta o simula un error al guardar. Estos ejemplos usan datos
+          temporales.
+        </p>
+        <div class="examples">
+          <article>
+            <div class="row wide"><small>Elección única</small><a href="boards.html#S09">S09 ↗</a></div>
+            <h3>¿Qué forma verás?</h3>
+            <div id="choices" class="row">
+              <button aria-pressed="false" data-answer="oval">⬭ &nbsp; Óvalo</button
+              ><button aria-pressed="false" data-answer="line">━ &nbsp; Línea</button>
+            </div>
+            <p id="choiceMessage" role="status">Puedes seguir sin elegir.</p>
+          </article>
+          <article>
+            <div class="row wide"><small>Guardar un hallazgo</small><a href="boards.html#D11">D11 ↗</a></div>
+            <label><input type="checkbox" id="simulate" /> Simular fallo local</label>
+            <button class="primary" id="save">Guardar hallazgo</button>
+            <p role="status" id="saveMessage">El nivel ya está completado.</p>
+          </article>
+          <article>
+            <div class="row wide"><small>Progreso del nivel</small><a href="boards.html#S12">S12 ↗</a></div>
+            <div id="steps" class="row"></div>
+            <button id="advance">Ir al reto →</button>
+            <p role="status" id="stepMessage">Explora · Paso 1 de 3</p>
+          </article>
+          <article>
+            <div class="row wide"><small>Guía de Pliegue</small><a href="boards.html#S18">S18 ↗</a></div>
+            <div class="row">
+              <img alt="" src="assets/Pliegue.svg" width="60" height="50" /><b>Pliegue</b
+              ><button id="hint" aria-expanded="false" aria-controls="hintContent">Pista</button>
+            </div>
+            <p id="hintContent" class="tip" hidden>Iguala los tamaños y conserva la vista.</p>
+            <p>Conserva el modelo y permite deshacer el último cambio.</p>
+          </article>
+        </div>
+      </section>
+      <section id="fundamentos">
+        <small>Valores de referencia</small>
+        <div class="row wide">
+          <h2>Color y función</h2>
+          <a href="tokens.json">Abrir tokens.json ↗</a>
+        </div>
+        <div class="swatches" id="colors"></div>
+        <h2>Tipografía</h2>
+        <div id="type"></div>
+        <h2>Espacio y forma</h2>
+        <div class="examples">
+          <article>
+            <h3>Escala de separación</h3>
+            <div id="space"></div>
+          </article>
+          <article>
+            <h3>Radios</h3>
+            <div id="radii"></div>
+          </article>
+        </div>
+        <h2>Controles y movimiento</h2>
+        <div class="examples">
+          <article id="controls"></article>
+          <article id="motion"></article>
+        </div>
+      </section>
+    </main>
+    <footer class="row wide">
+      <a href="README.md">Guía de implementación</a><a href="generated/screens.json">Inventario de vistas</a
+      ><a href="#inicio">Volver arriba ↑</a>
+    </footer>
+    <script src="generated/resources.js"></script>
+    <script src="assets/plates.js"></script>
+    <script src="assets/art.js"></script>
+    <script src="system.js"></script>
+  </body>
+</html>

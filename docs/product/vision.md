@@ -4,6 +4,8 @@
 
 A science museum where you can touch everything.
 
+**Next interface.** [Laboratorio](../design/README.md) is the selected design direction. Home, Topics and My findings provide access to the models and guided investigations. Pliegue can explain what changes as a child manipulates an object. The museum and passport below describe the current build. See the [decision record](../design/decisions.md) for what carries forward.
+
 The [native review build](../native.md) connects Órbita, a layered 3D body with a right-arm study and a shared passport through the museum entrance. The browser opens directly in Órbita. Follow the [roadmap](roadmap.md) for milestones and decisions.
 
 ## A visit to Whymu

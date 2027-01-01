@@ -1,0 +1,93 @@
+/* Generated from tokens.json. Run node docs/design/tools/build.mjs */
+@font-face {
+  font-family: Nunito;
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('../assets/Nunito.woff2') format('woff2');
+}
+:root {
+  --photo: url('../assets/hubble.jpg');
+  --color-canvas: #11141B;
+  --color-surface: #1B212C;
+  --color-raised: #252E3D;
+  --color-decorative-rule: #374356;
+  --color-label: #F6F8FF;
+  --color-secondary: #B5C2D7;
+  --color-action: #68E4D3;
+  --color-on-action: #08252C;
+  --color-selection: #183234;
+  --color-hint: #203D40;
+  --color-warning: #FFCB83;
+  --color-info: #8EBDFA;
+  --color-destructive: #FFAB97;
+  --color-focus: #B7DCFF;
+  --color-control-edge: #8495AE;
+  --color-disabled: #313B4B;
+  --type-title: 890 41px/46px 'Nunito', system-ui, sans-serif;
+  --type-instruction: 890 37px/42px 'Nunito', system-ui, sans-serif;
+  --type-section: 890 29px/33px 'Nunito', system-ui, sans-serif;
+  --type-card: 890 23px/26px 'Nunito', system-ui, sans-serif;
+  --type-body: 650 20px/28px 'Nunito', system-ui, sans-serif;
+  --type-primary: 940 21px/24px 'Nunito', system-ui, sans-serif;
+  --type-control: 850 18px/22px 'Nunito', system-ui, sans-serif;
+  --type-meta: 720 17px/23px 'Nunito', system-ui, sans-serif;
+  --type-category: 950 15px/20px 'Nunito', system-ui, sans-serif;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-38: 38px;
+  --space-42: 42px;
+  --space-56: 56px;
+  --radius-hint: 18px;
+  --radius-field: 20px;
+  --radius-card: 26px;
+  --radius-hero: 30px;
+  --radius-sheet: 32px;
+  --radius-button: 999px;
+  --control-min-hit: 44px;
+  --control-target-hit: 48px;
+  --control-option-min-height: 78px;
+  --control-primary-height: 60px;
+  --control-secondary-height: 50px;
+  --control-filter-height: 46px;
+  --control-thumb: 46px;
+  --control-track: 9px;
+  --control-focus-ring: 3px;
+  --control-selection-stroke: 2.5px;
+  --control-gap: 8px;
+  --control-focus-offset: 3px;
+  --control-press-scale: 0.98;
+  --control-primary-inset: 30px;
+  --control-secondary-inset: 21px;
+  --control-icon: 22px;
+  --control-nav-height: 98px;
+  --control-card-padding: 24px;
+  --control-card-gap: 18px;
+  --control-border: 1.5px;
+  --control-toolbar-height: 64px;
+  --motion-press: 80ms;
+  --motion-feedback: 140ms;
+  --motion-push: 220ms;
+  --motion-celebrate-max: 550ms;
+  --motion-reduced-fade-max: 100ms;
+  --motion-observe-pause: 420ms;
+  --layout-min-canvas: 560px;
+  --layout-min-guide: 342px;
+  --layout-max-guide: 386px;
+  --layout-scene-gap: 32px;
+  --layout-modal-min: 580px;
+  --layout-modal-max: 686px;
+  --layout-scene-inset: 42px;
+}
+@media (min-width: 0px) { :root { --layout-inset: 18px; --layout-columns: 2; --layout-min-card: 150px; } }
+@media (min-width: 480px) { :root { --layout-inset: 24px; --layout-columns: 2; --layout-min-card: 170px; } }
+@media (min-width: 744px) { :root { --layout-inset: 32px; --layout-columns: 3; --layout-min-card: 190px; } }
+@media (min-width: 1024px) { :root { --layout-inset: 56px; --layout-columns: 4; --layout-min-card: 210px; } }
