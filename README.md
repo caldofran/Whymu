@@ -17,6 +17,8 @@ Both versions share questions, maps and events. Core exploration works without a
 
 ## What comes next
 
+The [Laboratorio design guide](docs/design/README.md) defines the next iPad interface. Start with the [screen viewer](docs/design/boards.html), [design system](docs/design/index.html) and [interactive Saturn lesson](docs/design/saturn.html). Open the HTML files locally. The guide includes image previews for GitHub.
+
 The [review checklist](docs/product/review/README.md) separates simulator results from the outstanding physical iPad, science and family checks. The body overview is schematic. The detailed model covers part of one arm. The [Moon comparison](docs/product/experiment.md) and third explanation depth are pilots.
 
 - [Product vision](docs/product/vision.md) and [learning principles](docs/product/educational-principles.md)

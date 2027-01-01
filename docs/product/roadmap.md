@@ -6,6 +6,8 @@
 
 ## Milestones
 
+The [Laboratorio implementation sequence](../design/implementation.md) maps the next interface to the existing rooms, profiles and family checks. The expanded design catalogue is a sizing exercise. Its contents do not add release commitments.
+
 Each version links to the live work in GitHub. These are decision points, with no promised release dates. The jump from 0.5 to 0.8 leaves space for iteration after the family trial.
 
 | Milestone | Work | Evidence needed to move on |

@@ -10,6 +10,7 @@ Whymu is a bilingual science museum for children, starting with ages 7 to 10. Ó
 
 | If you are changing… | Read |
 | --- | --- |
+| Laboratorio UI, navigation or guided learning | [Design guide](docs/design/README.md), [screen inventory](docs/design/generated/screens.json), [components](docs/design/system.md) and [learning flow](docs/design/learning.md). Follow `replacedBy` for superseded screens. |
 | iOS or iPadOS, packages, the widget or shared resources | [Native app](docs/native.md) |
 | Navigation, the clock, gestures, language or accessibility | [Interface and state](docs/technical-guide.md#interface-and-state) |
 | Questions, hints, medals or adventures | [Missions](docs/technical-guide.md#missions) |
@@ -21,6 +22,7 @@ Whymu is a bilingual science museum for children, starting with ages 7 to 10. Ó
 ## While working
 
 - Use short sentences and concrete examples. Keep text, controls and accessible labels equivalent in Spanish and English. Use stable IDs for application logic.
+- For the Laboratorio redesign, cite the screen IDs in the change summary and use [semantic tokens](docs/design/tokens.json). Screen IDs and design fixtures stay out of production content and saved profiles. After changing design sources, follow the [design checks](docs/design/README.md#mantenimiento).
 - Edit educational data in the web sources, then run `npm run native:catalog` and commit the shared output. Regenerate the Xcode project with `npm run native:prepare` when adding files. Run the [native checks](docs/native.md#verification) for Apple or shared changes.
 - Distinguish calculated positions from visual scales and demonstrations. Cite sources for new scientific facts, dates and third-party assets.
 - When splitting work across agents, agree on IDs, types and file ownership first. Arrange an independent review and test the integrated result. Assign `src/main.ts` to one contributor at a time because many features share it.
